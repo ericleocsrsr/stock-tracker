@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=20261215-3" />
+  <link rel="stylesheet" href="css/style.css?v=20261215-4" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
 </head>
 <body>
@@ -95,17 +95,17 @@
         </div>
       </div>
 
-      <div class="card">
+      <div class="card holdings-card">
         <div class="card-header">
-          <h2 class="card-title">目前持股彙總 <span class="text-muted" style="font-size:0.82rem;font-weight:400">（點選左側箭頭展開各批次買進明細）</span></h2>
+          <h2 class="card-title">目前持股彙總 <span class="text-muted desktop-only-hint" style="font-size:0.82rem;font-weight:400">（點選展開各批次明細）</span></h2>
           <div class="filters-bar">
-            <label style="font-size:0.82rem;color:var(--text-secondary);display:flex;align-items:center;gap:6px;cursor:pointer;">
+            <label style="font-size:0.85rem;color:var(--text-secondary);display:flex;align-items:center;gap:6px;cursor:pointer;">
               <input type="checkbox" id="chkQuickFeeToggle" />
               計入手續費與證交稅
             </label>
           </div>
         </div>
-        <div class="table-wrap">
+        <div class="table-wrap desktop-holdings-table">
           <table>
             <thead>
               <tr>
@@ -124,6 +124,7 @@
             <tbody id="holdingsTableBody"></tbody>
           </table>
         </div>
+        <div id="holdingsMobileList" class="mobile-holdings-list"></div>
       </div>
 
       <!-- 已出清持股（若有） -->
@@ -431,9 +432,9 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/data.js?v=20261215-3"></script>
-  <script src="js/calc.js?v=20261215-3"></script>
-  <script src="js/quotes.js?v=20261215-3"></script>
-  <script src="js/app.js?v=20261215-3"></script>
+  <script src="js/data.js?v=20261215-4"></script>
+  <script src="js/calc.js?v=20261215-4"></script>
+  <script src="js/quotes.js?v=20261215-4"></script>
+  <script src="js/app.js?v=20261215-4"></script>
 </body>
 </html>

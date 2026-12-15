@@ -197,6 +197,7 @@
 
   function renderHoldingsTable() {
     const tbody = $('holdingsTableBody');
+    const mobileList = $('holdingsMobileList');
     if (portfolio.holdings.length === 0) {
       tbody.innerHTML = `
         <tr>
@@ -204,10 +205,17 @@
             目前沒有持股，點擊右上角「＋ 新增交易」開始記錄吧！
           </td>
         </tr>`;
+      if (mobileList) {
+        mobileList.innerHTML = `
+          <div class="empty-state">
+            目前沒有持股，點擊右上角「＋ 新增交易」開始記錄吧！
+          </div>`;
+      }
       return;
     }
 
     const rows = [];
+    const mobileCards = [];
     for (const h of portfolio.holdings) {
       const expanded = state.expandedCodes.has(h.code);
       const priceVal = h.currentPrice !== null ? h.currentPrice : '';
@@ -217,11 +225,11 @@
       if (meta && hasPrice && Number(h.currentPrice) === Number(meta.price)) {
         const sp = Number(meta.spread || 0);
         const arrow = sp > 0 ? '▲' : (sp < 0 ? '▼' : '—');
-        quoteSubHtml = `<div class="${pnlClass(sp)}" style="font-size:0.72rem;margin-top:2px;">${arrow} ${Math.abs(sp).toFixed(2)} (${fmtPct(meta.changePct)})</div>`;
+        quoteSubHtml = `<div class="${pnlClass(sp)}" style="font-size:0.78rem;margin-top:2px;">${arrow} ${Math.abs(sp).toFixed(2)} (${fmtPct(meta.changePct)})</div>`;
       }
       const pnlHtml = hasPrice
         ? `<div class="${pnlClass(h.unrealizedPnl)}" style="font-weight:700">${fmtSignedMoney(h.unrealizedPnl)}</div>
-           <div class="${pnlClass(h.unrealizedPnl)}" style="font-size:0.75rem">${fmtPct(h.unrealizedRoi)}</div>`
+           <div class="${pnlClass(h.unrealizedPnl)}" style="font-size:0.8rem">${fmtPct(h.unrealizedRoi)}</div>`
         : `<span class="text-muted">--</span>`;
 
       rows.push(`
@@ -275,6 +283,83 @@
         </tr>
       `);
 
+      // Mobile enlarged compact card
+      const mobileLotsHtml = expanded ? `
+        <div class="m-lots">
+          ${[...h.transactions]
+            .sort((a, b) => b.date.localeCompare(a.date))
+            .map(tx => `
+              <div class="m-lot-item">
+                <div class="m-lot-left">
+                  <span class="num m-lot-date">${escapeHtml(tx.date)}</span>
+                  ${renderTypeBadge(tx.type)}
+                  <span class="num">${tx.type === 'dividend' ? '' : `${fmtInt(tx.shares)}股 × ${fmtPrice(tx.price)}`}</span>
+                </div>
+                <div class="num m-lot-amt">${fmtMoney(tx.netAmount)}</div>
+              </div>
+            `).join('')}
+        </div>
+      ` : '';
+
+      mobileCards.push(`
+        <article class="m-holding-card" data-card-code="${escapeHtml(h.code)}">
+          <div class="m-card-top">
+            <button class="m-stock-toggle" data-action="toggle-expand" data-code="${escapeHtml(h.code)}" aria-expanded="${expanded ? 'true' : 'false'}">
+              <span class="m-arrow">${expanded ? '▼' : '▶'}</span>
+              <span class="m-stock-name">${escapeHtml(h.name)}</span>
+              <span class="m-stock-code num">${escapeHtml(h.code)}</span>
+              ${h.isEtf ? '<span class="badge badge-etf">ETF</span>' : ''}
+            </button>
+            <div class="m-pnl num" data-m-pnl="${escapeHtml(h.code)}">
+              ${hasPrice
+                ? `<div class="m-pnl-val ${pnlClass(h.unrealizedPnl)}">${fmtSignedMoney(h.unrealizedPnl)}</div>
+                   <div class="m-pnl-roi ${pnlClass(h.unrealizedPnl)}">${fmtPct(h.unrealizedRoi)}</div>`
+                : '<div class="m-pnl-val text-muted">--</div>'}
+            </div>
+          </div>
+
+          <div class="m-metrics-grid">
+            <div class="m-metric">
+              <span class="m-metric-label">持有 / 均價</span>
+              <span class="m-metric-val num">${fmtInt(h.shares)}股</span>
+              <span class="m-metric-sub num">均 ${fmtPrice(h.avgCost)}</span>
+            </div>
+            <div class="m-metric">
+              <span class="m-metric-label">成本 / 市值</span>
+              <span class="m-metric-val num" data-m-mv="${escapeHtml(h.code)}">${fmtMoney(h.marketValue)}</span>
+              <span class="m-metric-sub num">本 ${fmtMoney(h.totalCost)}</span>
+            </div>
+            <div class="m-metric m-metric-price">
+              <span class="m-metric-label">現價 (可微調)</span>
+              <input
+                type="number"
+                class="price-input m-price-input"
+                step="0.05"
+                min="0"
+                placeholder="輸入"
+                value="${priceVal}"
+                data-price-code="${escapeHtml(h.code)}"
+                aria-label="${escapeHtml(h.name)} 目前股價"
+              />
+              ${quoteSubHtml}
+            </div>
+          </div>
+
+          <div class="m-card-foot">
+            <div class="m-foot-meta num">
+              兩平 <strong>${fmtPrice(h.breakevenPrice)}</strong> ・ 佔比 <strong>${h.weight.toFixed(1)}%</strong>
+            </div>
+            <div class="row-actions">
+              <button class="btn btn-sm" data-action="quick-buy" data-code="${escapeHtml(h.code)}" data-name="${escapeHtml(h.name)}">加碼</button>
+              <button class="btn btn-sm" data-action="quick-sell" data-code="${escapeHtml(h.code)}" data-name="${escapeHtml(h.name)}">賣出</button>
+              <button class="btn btn-sm" data-action="quick-div" data-code="${escapeHtml(h.code)}" data-name="${escapeHtml(h.name)}">股利</button>
+            </div>
+          </div>
+
+          ${mobileLotsHtml}
+        </article>
+      `);
+
       if (expanded) {
         const lotRows = [...h.transactions]
           .sort((a, b) => b.date.localeCompare(a.date))
@@ -312,6 +397,9 @@
     }
 
     tbody.innerHTML = rows.join('');
+    if (mobileList) {
+      mobileList.innerHTML = mobileCards.join('');
+    }
   }
 
   function renderClosedHoldings() {
@@ -1096,8 +1184,8 @@
       showToast('已清除輸入的最新股價');
     });
 
-    // Holdings table delegation (inline price input + expand + quick actions)
-    $('holdingsTableBody').addEventListener('input', (e) => {
+    // Holdings delegation (shared between desktop table and mobile cards)
+    const handleHoldingPriceInput = (e) => {
       const code = e.target.dataset.priceCode;
       if (!code) return;
       const val = e.target.value.trim();
@@ -1107,28 +1195,42 @@
         state.marketPrices[code] = Number(val);
       }
       saveState();
-      // Recompute KPIs & row without losing input focus: update on change, or gentle refresh
       portfolio = StockCalc.computePortfolio(state.transactions, state.marketPrices, state.settings);
       renderKpis();
-      const row = e.target.closest('tr');
       const h = portfolio.holdings.find(x => x.code === code);
-      if (row && h) {
+      if (!h) return;
+
+      const row = e.target.closest('tr');
+      if (row) {
         const cells = row.querySelectorAll('td');
         cells[5].textContent = fmtMoney(h.marketValue);
         cells[6].innerHTML = h.currentPrice !== null
           ? `<div class="${pnlClass(h.unrealizedPnl)}" style="font-weight:700">${fmtSignedMoney(h.unrealizedPnl)}</div>
-             <div class="${pnlClass(h.unrealizedPnl)}" style="font-size:0.75rem">${fmtPct(h.unrealizedRoi)}</div>`
+             <div class="${pnlClass(h.unrealizedPnl)}" style="font-size:0.8rem">${fmtPct(h.unrealizedRoi)}</div>`
           : '<span class="text-muted">--</span>';
       }
-    });
 
-    $('holdingsTableBody').addEventListener('change', (e) => {
+      const card = e.target.closest('.m-holding-card');
+      if (card) {
+        const mvEl = card.querySelector(`[data-m-mv="${code}"]`);
+        const pnlEl = card.querySelector(`[data-m-pnl="${code}"]`);
+        if (mvEl) mvEl.textContent = fmtMoney(h.marketValue);
+        if (pnlEl) {
+          pnlEl.innerHTML = h.currentPrice !== null
+            ? `<div class="m-pnl-val ${pnlClass(h.unrealizedPnl)}">${fmtSignedMoney(h.unrealizedPnl)}</div>
+               <div class="m-pnl-roi ${pnlClass(h.unrealizedPnl)}">${fmtPct(h.unrealizedRoi)}</div>`
+            : '<div class="m-pnl-val text-muted">--</div>';
+        }
+      }
+    };
+
+    const handleHoldingPriceChange = (e) => {
       if (e.target.dataset.priceCode) {
         recomputeAndRender();
       }
-    });
+    };
 
-    $('holdingsTableBody').addEventListener('click', (e) => {
+    const handleHoldingClick = (e) => {
       const btn = e.target.closest('button[data-action]');
       if (!btn) return;
       const { action, code, name } = btn.dataset;
@@ -1147,6 +1249,13 @@
       } else if (action === 'quick-div') {
         openTxModal({ type: 'dividend', code, name });
       }
+    };
+
+    [$('holdingsTableBody'), $('holdingsMobileList')].forEach(el => {
+      if (!el) return;
+      el.addEventListener('input', handleHoldingPriceInput);
+      el.addEventListener('change', handleHoldingPriceChange);
+      el.addEventListener('click', handleHoldingClick);
     });
 
     // Ledger filters & actions
