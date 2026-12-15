@@ -19,40 +19,47 @@ const StockQuotes = (() => {
   }
 
   /**
-   * 抓取單一檔台股最新報價
+   * 抓取單一檔台股最新報價（含 8 秒逾時保護，避免卡住）
    */
-  async function fetchSingleQuote(code) {
+  async function fetchSingleQuote(code, timeoutMs = 8000) {
     const cleanCode = String(code || '').trim();
     if (!cleanCode) return null;
 
     const startDate = getLookbackDate(21);
     const url = `${FINMIND_URL}?dataset=TaiwanStockPrice&data_id=${encodeURIComponent(cleanCode)}&start_date=${startDate}`;
 
-    const res = await fetch(url, { method: 'GET' });
-    if (!res.ok) {
-      throw new Error(`HTTP ${res.status}`);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+    try {
+      const res = await fetch(url, { method: 'GET', signal: controller.signal });
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      const json = await res.json();
+      if (!json || !Array.isArray(json.data) || json.data.length === 0) {
+        return null;
+      }
+
+      const latest = json.data[json.data.length - 1];
+      const close = Number(latest.close);
+      const spread = Number(latest.spread || 0);
+      if (!Number.isFinite(close) || close <= 0) return null;
+
+      const prevClose = close - spread;
+      const changePct = prevClose > 0 ? (spread / prevClose) * 100 : 0;
+
+      return {
+        code: cleanCode,
+        price: close,
+        spread,
+        changePct,
+        date: latest.date || '',
+        source: 'FinMind'
+      };
+    } finally {
+      clearTimeout(timer);
     }
-    const json = await res.json();
-    if (!json || !Array.isArray(json.data) || json.data.length === 0) {
-      return null;
-    }
-
-    const latest = json.data[json.data.length - 1];
-    const close = Number(latest.close);
-    const spread = Number(latest.spread || 0);
-    if (!Number.isFinite(close) || close <= 0) return null;
-
-    const prevClose = close - spread;
-    const changePct = prevClose > 0 ? (spread / prevClose) * 100 : 0;
-
-    return {
-      code: cleanCode,
-      price: close,
-      spread,
-      changePct,
-      date: latest.date || '',
-      source: 'FinMind'
-    };
   }
 
   /**
