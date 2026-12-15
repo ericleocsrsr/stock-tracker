@@ -22,6 +22,7 @@
       </div>
       <div class="header-actions">
         <button class="btn btn-primary" id="btnAddTx">＋ 新增交易</button>
+        <button class="btn" id="btnRefreshQuotes" title="重新抓取台股最新報價">🔄 更新股價</button>
         <button class="btn" id="btnExportCsv" title="匯出 Excel 可開啟的 CSV 檔">匯出 CSV</button>
         <button class="btn" id="btnOpenSettings" title="手續費、顯示配色與資料備份">⚙ 設定 / 備份</button>
         <button class="btn btn-icon" id="btnToggleTheme" title="切換深色/淺色模式" aria-label="切換深色淺色模式">🌙</button>
@@ -82,8 +83,11 @@
     <!-- Tab 1: 持股總覽 -->
     <section id="tab-holdings" class="tab-panel active">
       <div class="info-banner">
-        <span>💡 在「目前股價」欄位直接輸入最新收盤價，系統會自動計算各股未實現損益、報酬率與整體市值，並即時儲存在您的瀏覽器中。</span>
-        <button class="btn btn-sm" id="btnClearPrices">清除輸入市價</button>
+        <span id="quoteStatusText">⏳ 正在自動取得台股最新報價...</span>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button class="btn btn-sm" id="btnRefreshQuotesBanner">🔄 重新抓取</button>
+          <button class="btn btn-sm" id="btnClearPrices">清除市價</button>
+        </div>
       </div>
 
       <div class="card">
@@ -424,6 +428,7 @@
 
   <script src="js/data.js"></script>
   <script src="js/calc.js"></script>
+  <script src="js/quotes.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

@@ -7,10 +7,13 @@
   let state = {
     transactions: [],
     marketPrices: {},
+    quoteMeta: {},
     settings: { ...DEFAULT_SETTINGS },
     expandedCodes: new Set(),
     activeTab: 'holdings'
   };
+
+  let isFetchingQuotes = false;
 
   let portfolio = null;
   let charts = { allocation: null, monthly: null, costVsValue: null };
@@ -89,6 +92,7 @@
         if (Array.isArray(parsed.transactions)) {
           state.transactions = parsed.transactions;
           state.marketPrices = parsed.marketPrices || {};
+          state.quoteMeta = parsed.quoteMeta || {};
           state.settings = { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) };
           return;
         }
@@ -98,6 +102,7 @@
     }
     state.transactions = INITIAL_TRANSACTIONS.map(t => ({ ...t }));
     state.marketPrices = { ...INITIAL_MARKET_PRICES };
+    state.quoteMeta = {};
     state.settings = { ...DEFAULT_SETTINGS };
     saveState();
   }
@@ -107,6 +112,7 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
         transactions: state.transactions,
         marketPrices: state.marketPrices,
+        quoteMeta: state.quoteMeta,
         settings: state.settings
       }));
     } catch (e) {
@@ -206,6 +212,13 @@
       const expanded = state.expandedCodes.has(h.code);
       const priceVal = h.currentPrice !== null ? h.currentPrice : '';
       const hasPrice = h.currentPrice !== null;
+      const meta = state.quoteMeta[h.code];
+      let quoteSubHtml = '';
+      if (meta && hasPrice && Number(h.currentPrice) === Number(meta.price)) {
+        const sp = Number(meta.spread || 0);
+        const arrow = sp > 0 ? '▲' : (sp < 0 ? '▼' : '—');
+        quoteSubHtml = `<div class="${pnlClass(sp)}" style="font-size:0.72rem;margin-top:2px;">${arrow} ${Math.abs(sp).toFixed(2)} (${fmtPct(meta.changePct)})</div>`;
+      }
       const pnlHtml = hasPrice
         ? `<div class="${pnlClass(h.unrealizedPnl)}" style="font-weight:700">${fmtSignedMoney(h.unrealizedPnl)}</div>
            <div class="${pnlClass(h.unrealizedPnl)}" style="font-size:0.75rem">${fmtPct(h.unrealizedRoi)}</div>`
@@ -241,6 +254,7 @@
               data-price-code="${escapeHtml(h.code)}"
               aria-label="${escapeHtml(h.name)} 目前股價"
             />
+            ${quoteSubHtml}
           </td>
           <td class="text-right num">${fmtMoney(h.marketValue)}</td>
           <td class="text-right num">${pnlHtml}</td>
@@ -842,6 +856,72 @@
     saveState();
     closeModal('txModal');
     recomputeAndRender();
+    if (!state.marketPrices[code] && type === 'buy') {
+      refreshLiveQuotes({ silent: true, codes: [code] });
+    }
+  }
+
+  // ===== Live Quotes Auto-Fetch =====
+  async function refreshLiveQuotes({ silent = false, codes = null } = {}) {
+    if (isFetchingQuotes || typeof StockQuotes === 'undefined') return;
+    const targetCodes = codes || portfolio.holdings.map(h => h.code);
+    if (targetCodes.length === 0) {
+      const statusEl = $('quoteStatusText');
+      if (statusEl) statusEl.textContent = '💡 目前尚無持股，新增買進紀錄後將自動抓取台股最新報價。';
+      return;
+    }
+
+    isFetchingQuotes = true;
+    const statusEl = $('quoteStatusText');
+    const btnHeader = $('btnRefreshQuotes');
+    const btnBanner = $('btnRefreshQuotesBanner');
+
+    if (statusEl) statusEl.textContent = `⏳ 正在取得 ${targetCodes.length} 檔台股最新報價...`;
+    if (btnHeader) { btnHeader.disabled = true; btnHeader.textContent = '⏳ 更新中...'; }
+    if (btnBanner) { btnBanner.disabled = true; btnBanner.textContent = '更新中...'; }
+
+    try {
+      const { quotes, failed } = await StockQuotes.fetchQuotes(targetCodes);
+      const updatedCodes = Object.keys(quotes);
+      let latestDate = '';
+
+      for (const code of updatedCodes) {
+        const q = quotes[code];
+        state.marketPrices[code] = q.price;
+        state.quoteMeta[code] = q;
+        if (q.date && q.date > latestDate) latestDate = q.date;
+      }
+
+      if (updatedCodes.length > 0) {
+        saveState();
+        recomputeAndRender();
+        const nowStr = new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
+        const failNote = failed.length > 0 ? `（${failed.join('、')} 抓取失敗，可手動輸入）` : '';
+        if (statusEl) {
+          statusEl.textContent = `✅ 已自動帶入台股最新報價（報價日期：${latestDate || '最新交易日'}・${nowStr} 更新，亦可直接手動微調）${failNote}`;
+        }
+        if (!silent) {
+          showToast(`已更新 ${updatedCodes.length} 檔台股最新報價`);
+        }
+      } else {
+        if (statusEl) {
+          statusEl.textContent = '⚠️ 暫時無法連線取得自動報價，您仍可直接在「目前股價」欄位手動輸入。';
+        }
+        if (!silent) {
+          showToast('無法取得自動報價，請稍後再試或手動輸入');
+        }
+      }
+    } catch (err) {
+      console.warn('自動抓取報價失敗:', err);
+      if (statusEl) {
+        statusEl.textContent = '⚠️ 報價抓取失敗，您仍可直接在「目前股價」欄位手動輸入。';
+      }
+      if (!silent) showToast('報價抓取失敗，請稍後再試');
+    } finally {
+      isFetchingQuotes = false;
+      if (btnHeader) { btnHeader.disabled = false; btnHeader.textContent = '🔄 更新股價'; }
+      if (btnBanner) { btnBanner.disabled = false; btnBanner.textContent = '🔄 重新抓取'; }
+    }
   }
 
   // ===== Settings & Export / Import =====
@@ -959,6 +1039,8 @@
 
     // Header buttons
     $('btnAddTx').addEventListener('click', () => openTxModal());
+    $('btnRefreshQuotes').addEventListener('click', () => refreshLiveQuotes({ silent: false }));
+    $('btnRefreshQuotesBanner').addEventListener('click', () => refreshLiveQuotes({ silent: false }));
     $('btnExportCsv').addEventListener('click', exportCsv);
     $('btnOpenSettings').addEventListener('click', openSettingsModal);
     $('btnToggleTheme').addEventListener('click', () => {
@@ -977,8 +1059,11 @@
     // Clear market prices
     $('btnClearPrices').addEventListener('click', () => {
       state.marketPrices = {};
+      state.quoteMeta = {};
       saveState();
       recomputeAndRender();
+      const statusEl = $('quoteStatusText');
+      if (statusEl) statusEl.textContent = '💡 已清除目前股價，可點擊「重新抓取」或直接手動輸入。';
       showToast('已清除輸入的最新股價');
     });
 
@@ -1095,10 +1180,12 @@
       if (confirm('確定要將資料重置為 2026 年初始的 10 筆持股紀錄嗎？您後續新增的紀錄將會被清除。')) {
         state.transactions = INITIAL_TRANSACTIONS.map(t => ({ ...t }));
         state.marketPrices = {};
+        state.quoteMeta = {};
         state.settings = { ...DEFAULT_SETTINGS };
         saveState();
         closeModal('settingsModal');
         recomputeAndRender();
+        refreshLiveQuotes({ silent: true });
         showToast('已重置為 2026 初始持股資料');
       }
     });
@@ -1118,4 +1205,5 @@
   loadState();
   bindEvents();
   recomputeAndRender();
+  refreshLiveQuotes({ silent: true });
 })();
