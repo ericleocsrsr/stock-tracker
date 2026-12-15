@@ -165,6 +165,58 @@ body {
   flex-wrap: wrap;
 }
 
+.more-menu {
+  position: relative;
+}
+
+.more-menu-dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 175px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-lg);
+  padding: 6px;
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 60;
+}
+
+.more-menu.open .more-menu-dropdown {
+  display: flex;
+}
+
+.more-menu-item {
+  width: 100%;
+  text-align: left;
+  padding: 9px 12px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: background 0.12s ease;
+  white-space: nowrap;
+}
+
+.more-menu-item:hover {
+  background: var(--surface-alt);
+}
+
+.more-menu-item:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 /* Buttons */
 .btn {
   display: inline-flex;

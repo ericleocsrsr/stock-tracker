@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=20261215-2" />
+  <link rel="stylesheet" href="css/style.css?v=20261215-3" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
 </head>
 <body>
@@ -22,10 +22,15 @@
       </div>
       <div class="header-actions">
         <button class="btn btn-primary" id="btnAddTx">＋ 新增交易</button>
-        <button class="btn" id="btnRefreshQuotes" title="重新抓取台股最新報價">🔄 更新股價</button>
-        <button class="btn" id="btnExportCsv" title="匯出 Excel 可開啟的 CSV 檔">匯出 CSV</button>
-        <button class="btn" id="btnOpenSettings" title="手續費、顯示配色與資料備份">⚙ 設定 / 備份</button>
-        <button class="btn btn-icon" id="btnToggleTheme" title="切換深色/淺色模式" aria-label="切換深色淺色模式">🌙</button>
+        <div class="more-menu" id="headerMoreMenu">
+          <button class="btn btn-icon" id="btnMoreMenu" title="更多功能" aria-label="更多功能" aria-haspopup="true" aria-expanded="false">⋯</button>
+          <div class="more-menu-dropdown" id="headerMoreDropdown" role="menu">
+            <button class="more-menu-item" id="btnRefreshQuotes" role="menuitem">🔄 更新股價</button>
+            <button class="more-menu-item" id="btnExportCsv" role="menuitem">📄 匯出 CSV</button>
+            <button class="more-menu-item" id="btnOpenSettings" role="menuitem">⚙ 設定 / 備份</button>
+            <button class="more-menu-item" id="btnToggleTheme" role="menuitem">🌙 切換深色模式</button>
+          </div>
+        </div>
       </div>
     </div>
   </header>
@@ -426,9 +431,9 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/data.js?v=20261215-2"></script>
-  <script src="js/calc.js?v=20261215-2"></script>
-  <script src="js/quotes.js?v=20261215-2"></script>
-  <script src="js/app.js?v=20261215-2"></script>
+  <script src="js/data.js?v=20261215-3"></script>
+  <script src="js/calc.js?v=20261215-3"></script>
+  <script src="js/quotes.js?v=20261215-3"></script>
+  <script src="js/app.js?v=20261215-3"></script>
 </body>
 </html>

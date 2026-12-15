@@ -123,7 +123,7 @@
   function applyThemeAndScheme() {
     document.documentElement.setAttribute('data-theme', state.settings.theme);
     document.documentElement.setAttribute('data-color-scheme', state.settings.colorScheme);
-    $('btnToggleTheme').textContent = state.settings.theme === 'dark' ? '☀️' : '🌙';
+    $('btnToggleTheme').textContent = state.settings.theme === 'dark' ? '☀️ 切換淺色模式' : '🌙 切換深色模式';
   }
 
   // ===== Main Render =====
@@ -1037,13 +1037,42 @@
       });
     });
 
-    // Header buttons
+    // Header buttons & more menu
+    const moreMenu = $('headerMoreMenu');
+    const btnMoreMenu = $('btnMoreMenu');
+    const closeMoreMenu = () => {
+      if (!moreMenu) return;
+      moreMenu.classList.remove('open');
+      if (btnMoreMenu) btnMoreMenu.setAttribute('aria-expanded', 'false');
+    };
+
+    if (btnMoreMenu && moreMenu) {
+      btnMoreMenu.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isOpen = moreMenu.classList.toggle('open');
+        btnMoreMenu.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      });
+      document.addEventListener('click', (e) => {
+        if (!moreMenu.contains(e.target)) closeMoreMenu();
+      });
+    }
+
     $('btnAddTx').addEventListener('click', () => openTxModal());
-    $('btnRefreshQuotes').addEventListener('click', () => refreshLiveQuotes({ silent: false }));
+    $('btnRefreshQuotes').addEventListener('click', () => {
+      closeMoreMenu();
+      refreshLiveQuotes({ silent: false });
+    });
     $('btnRefreshQuotesBanner').addEventListener('click', () => refreshLiveQuotes({ silent: false }));
-    $('btnExportCsv').addEventListener('click', exportCsv);
-    $('btnOpenSettings').addEventListener('click', openSettingsModal);
+    $('btnExportCsv').addEventListener('click', () => {
+      closeMoreMenu();
+      exportCsv();
+    });
+    $('btnOpenSettings').addEventListener('click', () => {
+      closeMoreMenu();
+      openSettingsModal();
+    });
     $('btnToggleTheme').addEventListener('click', () => {
+      closeMoreMenu();
       state.settings.theme = state.settings.theme === 'dark' ? 'light' : 'dark';
       saveState();
       recomputeAndRender();
