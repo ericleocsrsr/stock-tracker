@@ -216,7 +216,8 @@
 
     const rows = [];
     const mobileCards = [];
-    for (const h of portfolio.holdings) {
+    portfolio.holdings.forEach((h, idx) => {
+      const altClass = idx % 2 === 1 ? ' is-alt' : '';
       const expanded = state.expandedCodes.has(h.code);
       const priceVal = h.currentPrice !== null ? h.currentPrice : '';
       const hasPrice = h.currentPrice !== null;
@@ -233,7 +234,7 @@
         : `<span class="text-muted">--</span>`;
 
       rows.push(`
-        <tr class="holding-row">
+        <tr class="holding-row${altClass}">
           <td>
             <div class="stock-cell">
               <button class="expand-btn" data-action="toggle-expand" data-code="${escapeHtml(h.code)}" title="展開/收合交易明細">
@@ -302,7 +303,7 @@
       ` : '';
 
       mobileCards.push(`
-        <article class="m-holding-card" data-card-code="${escapeHtml(h.code)}">
+        <article class="m-holding-card${altClass}" data-card-code="${escapeHtml(h.code)}">
           <div class="m-card-top">
             <button class="m-stock-toggle" data-action="toggle-expand" data-code="${escapeHtml(h.code)}" aria-expanded="${expanded ? 'true' : 'false'}">
               <span class="m-arrow">${expanded ? '▼' : '▶'}</span>
@@ -394,7 +395,7 @@
           </tr>
         `);
       }
-    }
+    });
 
     tbody.innerHTML = rows.join('');
     if (mobileList) {

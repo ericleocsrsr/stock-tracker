@@ -2,6 +2,7 @@
   --bg: #f4f6f9;
   --surface: #ffffff;
   --surface-alt: #f8fafc;
+  --stripe-bg: #eef2f7;
   --border: #e2e8f0;
   --border-strong: #cbd5e1;
   --text: #0f172a;
@@ -39,6 +40,7 @@
   --bg: #0b1120;
   --surface: #111827;
   --surface-alt: #1e293b;
+  --stripe-bg: #172133;
   --border: #1f2937;
   --border-strong: #334155;
   --text: #f1f5f9;
@@ -452,8 +454,12 @@ tbody tr:last-child td {
   border-bottom: none;
 }
 
+tbody tr.holding-row.is-alt {
+  background: var(--stripe-bg);
+}
+
 tbody tr.holding-row:hover {
-  background: var(--surface-alt);
+  background: var(--primary-soft);
 }
 
 .stock-cell {
@@ -797,6 +803,10 @@ tbody tr.holding-row:hover {
   background: var(--surface);
   border-bottom: 1px solid var(--border);
   padding: 11px 12px;
+}
+
+.m-holding-card.is-alt {
+  background: var(--stripe-bg);
 }
 
 .m-holding-card:last-child {
