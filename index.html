@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>個人台股交易紀錄本 | Stock Portfolio Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">股</div>
+        <div>
+          <h1>個人台股交易紀錄本</h1>
+          <div class="brand-sub">持股成本・未實現損益・買賣紀錄・攤平試算</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-primary" id="btnAddTx">＋ 新增交易</button>
+        <button class="btn" id="btnExportCsv" title="匯出 Excel 可開啟的 CSV 檔">匯出 CSV</button>
+        <button class="btn" id="btnOpenSettings" title="手續費、顯示配色與資料備份">⚙ 設定 / 備份</button>
+        <button class="btn btn-icon" id="btnToggleTheme" title="切換深色/淺色模式" aria-label="切換深色淺色模式">🌙</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- KPI 摘要卡片 -->
+    <section class="kpi-grid" aria-label="投資組合摘要">
+      <div class="kpi-card">
+        <div class="kpi-label">
+          <span>總投入成本</span>
+          <span id="kpiFeeModeBadge" class="badge badge-buy">純成交成本</span>
+        </div>
+        <div class="kpi-value num" id="kpiTotalCost">$0</div>
+        <div class="kpi-sub" id="kpiHoldingsMeta">持有 0 檔・共 0 筆交易</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-label">
+          <span>預估總市值</span>
+          <span class="text-muted" style="font-size:0.74rem">依輸入市價</span>
+        </div>
+        <div class="kpi-value num" id="kpiMarketValue">$0</div>
+        <div class="kpi-sub" id="kpiPriceHint">請於下方輸入目前股價計算損益</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-label">
+          <span>未實現損益</span>
+          <span id="kpiUnrealizedRoi" class="num" style="font-weight:700">--</span>
+        </div>
+        <div class="kpi-value num" id="kpiUnrealizedPnl">$0</div>
+        <div class="kpi-sub" id="kpiUnrealizedSub">尚未輸入目前股價</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-label">
+          <span>已實現損益 &amp; 股利</span>
+          <span class="text-muted" style="font-size:0.74rem">累計入袋</span>
+        </div>
+        <div class="kpi-value num" id="kpiRealizedTotal">$0</div>
+        <div class="kpi-sub num" id="kpiRealizedBreakdown">已實現 $0・股利 $0</div>
+      </div>
+    </section>
+
+    <!-- 分頁導覽 -->
+    <div class="tabs-bar">
+      <nav class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="holdings" role="tab" aria-selected="true">持股總覽</button>
+        <button class="tab-btn" data-tab="ledger" role="tab" aria-selected="false">交易明細</button>
+        <button class="tab-btn" data-tab="simulator" role="tab" aria-selected="false">損益 / 攤平試算</button>
+        <button class="tab-btn" data-tab="charts" role="tab" aria-selected="false">圖表分析</button>
+      </nav>
+    </div>
+
+    <!-- Tab 1: 持股總覽 -->
+    <section id="tab-holdings" class="tab-panel active">
+      <div class="info-banner">
+        <span>💡 在「目前股價」欄位直接輸入最新收盤價，系統會自動計算各股未實現損益、報酬率與整體市值，並即時儲存在您的瀏覽器中。</span>
+        <button class="btn btn-sm" id="btnClearPrices">清除輸入市價</button>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">目前持股彙總 <span class="text-muted" style="font-size:0.82rem;font-weight:400">（點選左側箭頭展開各批次買進明細）</span></h2>
+          <div class="filters-bar">
+            <label style="font-size:0.82rem;color:var(--text-secondary);display:flex;align-items:center;gap:6px;cursor:pointer;">
+              <input type="checkbox" id="chkQuickFeeToggle" />
+              計入手續費與證交稅
+            </label>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>股票</th>
+                <th class="text-right">持有股數</th>
+                <th class="text-right">平均成本</th>
+                <th class="text-right">投入成本</th>
+                <th class="text-right">目前股價</th>
+                <th class="text-right">預估市值</th>
+                <th class="text-right">未實現損益</th>
+                <th class="text-right">損益兩平價</th>
+                <th class="text-right">持股佔比</th>
+                <th class="text-center">快速操作</th>
+              </tr>
+            </thead>
+            <tbody id="holdingsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 已出清持股（若有） -->
+      <div class="card" id="closedHoldingsCard" style="display:none;">
+        <div class="card-header">
+          <h2 class="card-title">已出清標的（累計已實現損益）</h2>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>股票</th>
+                <th class="text-right">累計買進次數</th>
+                <th class="text-right">累計賣出次數</th>
+                <th class="text-right">已實現損益</th>
+                <th class="text-right">累計股利</th>
+                <th class="text-right">最後交易日</th>
+              </tr>
+            </thead>
+            <tbody id="closedHoldingsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 2: 交易明細 -->
+    <section id="tab-ledger" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">歷史交易紀錄</h2>
+          <div class="filters-bar">
+            <select id="filterStock" class="form-control" aria-label="篩選股票">
+              <option value="all">全部股票</option>
+            </select>
+            <select id="filterType" class="form-control" aria-label="篩選交易類別">
+              <option value="all">全部類別</option>
+              <option value="buy">買進</option>
+              <option value="sell">賣出</option>
+              <option value="dividend">現金股利</option>
+              <option value="stock_dividend">股票股利</option>
+            </select>
+            <input type="text" id="filterSearch" class="form-control" placeholder="搜尋代號、名稱或備註..." />
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>日期</th>
+                <th>類別</th>
+                <th>股票</th>
+                <th class="text-right">股數</th>
+                <th class="text-right">成交價 / 金額</th>
+                <th class="text-right">手續費</th>
+                <th class="text-right">證交稅</th>
+                <th class="text-right">淨額</th>
+                <th class="text-right">已實現損益</th>
+                <th>備註</th>
+                <th class="text-center">操作</th>
+              </tr>
+            </thead>
+            <tbody id="ledgerTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 3: 損益 / 攤平試算 -->
+    <section id="tab-simulator" class="tab-panel">
+      <div class="sim-grid">
+        <!-- 賣出試算 -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">📈 賣出損益試算</h2>
+          </div>
+          <div class="card-body">
+            <div class="form-grid">
+              <div class="form-group full">
+                <label for="simSellStock">從目前持股帶入</label>
+                <select id="simSellStock" class="form-control"></select>
+              </div>
+              <div class="form-group">
+                <label for="simSellAvgCost">平均成本（元）</label>
+                <input type="number" id="simSellAvgCost" class="form-control num" step="0.01" min="0" />
+              </div>
+              <div class="form-group">
+                <label for="simSellShares">預計賣出股數</label>
+                <input type="number" id="simSellShares" class="form-control num" step="1" min="1" />
+              </div>
+              <div class="form-group">
+                <label for="simSellPrice">預計賣出股價（元）</label>
+                <input type="number" id="simSellPrice" class="form-control num" step="0.05" min="0" />
+              </div>
+              <div class="form-group">
+                <label for="simSellIsEtf">標的類型（證交稅率）</label>
+                <select id="simSellIsEtf" class="form-control">
+                  <option value="false">一般股票 (0.3%)</option>
+                  <option value="true">ETF (0.1%)</option>
+                </select>
+              </div>
+            </div>
+            <div class="sim-result" id="simSellResult"></div>
+          </div>
+        </div>
+
+        <!-- 加碼攤平試算 -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">⚖️ 加碼攤平試算</h2>
+          </div>
+          <div class="card-body">
+            <div class="form-grid">
+              <div class="form-group full">
+                <label for="simAvgStock">從目前持股帶入</label>
+                <select id="simAvgStock" class="form-control"></select>
+              </div>
+              <div class="form-group">
+                <label for="simAvgCurShares">目前持有股數</label>
+                <input type="number" id="simAvgCurShares" class="form-control num" step="1" min="0" />
+              </div>
+              <div class="form-group">
+                <label for="simAvgCurCost">目前平均成本（元）</label>
+                <input type="number" id="simAvgCurCost" class="form-control num" step="0.01" min="0" />
+              </div>
+              <div class="form-group">
+                <label for="simAvgAddShares">預計加碼股數</label>
+                <input type="number" id="simAvgAddShares" class="form-control num" step="1" min="1" value="1000" />
+              </div>
+              <div class="form-group">
+                <label for="simAvgAddPrice">預計加碼股價（元）</label>
+                <input type="number" id="simAvgAddPrice" class="form-control num" step="0.05" min="0" />
+              </div>
+            </div>
+            <div class="sim-result" id="simAvgResult"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 4: 圖表分析 -->
+    <section id="tab-charts" class="tab-panel">
+      <div class="charts-grid">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">持股配置比例（依市值 / 成本）</h2>
+          </div>
+          <div class="card-body">
+            <div class="chart-box">
+              <canvas id="chartAllocation"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">每月買賣資金流向</h2>
+          </div>
+          <div class="card-body">
+            <div class="chart-box">
+              <canvas id="chartMonthly"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="grid-column: 1 / -1;">
+          <div class="card-header">
+            <h2 class="card-title">各股投入成本 vs 預估市值</h2>
+          </div>
+          <div class="card-body">
+            <div class="chart-box">
+              <canvas id="chartCostVsValue"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    資料儲存於本機瀏覽器 LocalStorage，建議定期透過「設定 / 備份」匯出 JSON 備份檔。
+  </footer>
+
+  <!-- Modal: 新增 / 編輯交易 -->
+  <div class="modal-backdrop" id="txModal" role="dialog" aria-modal="true" aria-labelledby="txModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="txModalTitle">新增交易紀錄</h3>
+        <button class="modal-close" data-close-modal="txModal" aria-label="關閉">&times;</button>
+      </div>
+      <form id="txForm">
+        <div class="modal-body">
+          <input type="hidden" id="txId" />
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="txType">交易類別</label>
+              <select id="txType" class="form-control" required>
+                <option value="buy">買進</option>
+                <option value="sell">賣出</option>
+                <option value="dividend">現金股利</option>
+                <option value="stock_dividend">股票股利（配股）</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="txDate">交易日期</label>
+              <input type="date" id="txDate" class="form-control" required />
+            </div>
+            <div class="form-group">
+              <label for="txCode">股票代號</label>
+              <input type="text" id="txCode" class="form-control" list="knownStocksList" placeholder="例如 0050、2330" required />
+              <datalist id="knownStocksList"></datalist>
+            </div>
+            <div class="form-group">
+              <label for="txName">股票名稱</label>
+              <input type="text" id="txName" class="form-control" placeholder="例如 元大台灣50" required />
+            </div>
+            <div class="form-group" id="txSharesGroup">
+              <label for="txShares" id="txSharesLabel">股數（1 張 = 1000 股）</label>
+              <input type="number" id="txShares" class="form-control num" min="1" step="1" required />
+              <span class="form-hint" id="txHeldHint"></span>
+            </div>
+            <div class="form-group" id="txPriceGroup">
+              <label for="txPrice" id="txPriceLabel">成交單價（元）</label>
+              <input type="number" id="txPrice" class="form-control num" min="0" step="0.01" required />
+            </div>
+            <div class="form-group" id="txFeeGroup">
+              <label for="txFee">手續費（留空或 0 依設定自動計算）</label>
+              <input type="number" id="txFee" class="form-control num" min="0" step="1" placeholder="自動計算" />
+            </div>
+            <div class="form-group" id="txTaxGroup">
+              <label for="txTax">證交稅（賣出自動計算）</label>
+              <input type="number" id="txTax" class="form-control num" min="0" step="1" placeholder="自動計算" />
+            </div>
+            <div class="form-group full">
+              <label for="txNote">備註（選填）</label>
+              <input type="text" id="txNote" class="form-control" placeholder="例如：逢低加碼、定期定額、波段獲利了結" />
+            </div>
+          </div>
+
+          <div class="tx-preview" id="txPreview"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn" data-close-modal="txModal">取消</button>
+          <button type="submit" class="btn btn-primary">儲存紀錄</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: 設定與資料備份 -->
+  <div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="settingsModalTitle">設定與資料備份</h3>
+        <button class="modal-close" data-close-modal="settingsModal" aria-label="關閉">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="toggle-row">
+          <div>
+            <strong>計入手續費與證交稅</strong>
+            <div class="form-hint">開啟後會依下方券商折數與稅率計入買賣成本及預估損益</div>
+          </div>
+          <input type="checkbox" id="setIncludeFees" style="width:18px;height:18px;" />
+        </div>
+
+        <div class="form-grid" style="margin-top:12px;">
+          <div class="form-group">
+            <label for="setFeeDiscount">券商手續費折數（例如 0.28 = 2.8折）</label>
+            <input type="number" id="setFeeDiscount" class="form-control num" step="0.01" min="0.01" max="1" />
+          </div>
+          <div class="form-group">
+            <label for="setMinFee">整張最低手續費（元）</label>
+            <input type="number" id="setMinFee" class="form-control num" step="1" min="0" />
+          </div>
+          <div class="form-group">
+            <label for="setOddLotMinFee">零股最低手續費（元）</label>
+            <input type="number" id="setOddLotMinFee" class="form-control num" step="1" min="0" />
+          </div>
+          <div class="form-group">
+            <label for="setColorScheme">漲跌顏色習慣</label>
+            <select id="setColorScheme" class="form-control">
+              <option value="tw">台股習慣（紅漲綠跌）</option>
+              <option value="us">美股習慣（綠漲紅跌）</option>
+            </select>
+          </div>
+        </div>
+
+        <hr style="border:none;border-top:1px solid var(--border);margin:18px 0;" />
+
+        <div>
+          <strong style="display:block;margin-bottom:8px;">資料備份與還原</strong>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <button type="button" class="btn" id="btnExportJson">匯出 JSON 備份</button>
+            <button type="button" class="btn" id="btnImportJson">匯入 JSON 還原</button>
+            <input type="file" id="importJsonInput" accept=".json" style="display:none;" />
+            <button type="button" class="btn btn-danger" id="btnResetData">重置為 2026 初始持股</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn" data-close-modal="settingsModal">取消</button>
+        <button type="button" class="btn btn-primary" id="btnSaveSettings">儲存設定</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/calc.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
