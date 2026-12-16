@@ -1315,6 +1315,19 @@
       }
     });
 
+    // Tracking reports filter & reload
+    document.querySelectorAll('.track-filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        trackingCategory = btn.dataset.trackCat || 'all';
+        document.querySelectorAll('.track-filter-btn').forEach(b => b.classList.toggle('active', b === btn));
+        renderTrackingReports();
+      });
+    });
+    const btnReloadReports = $('btnReloadReports');
+    if (btnReloadReports) {
+      btnReloadReports.addEventListener('click', () => loadTrackingReports());
+    }
+
     // Modal close buttons & backdrop click
     document.querySelectorAll('[data-close-modal]').forEach(btn => {
       btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
@@ -1326,9 +1339,106 @@
     });
   }
 
+  // ===== Tracking Reports Tab =====
+  let trackingData = null;
+  let trackingCategory = 'all';
+
+  function trackBadgeClass(type) {
+    if (type === 'etf') return 'badge-etf';
+    if (type === 'sell') return 'badge-sell';
+    if (type === 'div') return 'badge-div';
+    return 'badge-buy';
+  }
+
+  function renderTrackingAlerts() {
+    const el = $('alertsList');
+    if (!el) return;
+    const list = trackingData?.upcomingAlerts || [];
+    if (list.length === 0) {
+      el.innerHTML = '<div class="empty-state">目前沒有待辦關鍵提醒</div>';
+      return;
+    }
+    el.innerHTML = list.map((a, idx) => `
+      <div class="strategy-item${idx % 2 === 1 ? ' is-alt' : ''}">
+        <div class="strategy-item-head">
+          <div class="strategy-stock">
+            <strong>${escapeHtml(a.tag)}</strong>
+            <span class="badge ${trackBadgeClass(a.badge)}">${escapeHtml(a.date)}</span>
+          </div>
+        </div>
+        <p class="strategy-desc">${escapeHtml(a.detail)}</p>
+      </div>
+    `).join('');
+  }
+
+  function renderTrackingReports() {
+    const container = $('reportsContainer');
+    if (!container) return;
+    const all = trackingData?.reports || [];
+    const filtered = trackingCategory === 'all' ? all : all.filter(r => r.category === trackingCategory);
+
+    if (filtered.length === 0) {
+      container.innerHTML = `
+        <div class="card">
+          <div class="empty-state">此分類尚無追蹤報告，排程觸發後將自動新增於此。</div>
+        </div>`;
+      return;
+    }
+
+    container.innerHTML = filtered.map(r => `
+      <article class="card">
+        <div class="card-header">
+          <h2 class="card-title">
+            <span class="badge ${r.category === 'monthly' ? 'badge-div' : (r.category === 'alert' ? 'badge-sell' : 'badge-etf')}">${escapeHtml(r.categoryLabel || r.category)}</span>
+            <span>${escapeHtml(r.title)}</span>
+          </h2>
+          <span class="num text-muted" style="font-size:0.84rem;">${escapeHtml(r.date)}</span>
+        </div>
+        <div class="card-body strategy-body">
+          <div class="strategy-tip">${escapeHtml(r.summary)}</div>
+          ${Array.isArray(r.items) && r.items.length > 0 ? `
+            <div class="strategy-list" style="border:1px solid var(--border);border-radius:var(--radius-sm);overflow:hidden;">
+              ${r.items.map((item, idx) => `
+                <div class="strategy-item${idx % 2 === 1 ? ' is-alt' : ''}">
+                  <div class="strategy-item-head">
+                    <div class="strategy-stock">
+                      <strong>${escapeHtml(item.name)}</strong>
+                      <span class="text-muted num">${escapeHtml(item.code)}</span>
+                    </div>
+                    <span class="badge ${trackBadgeClass(item.badge)}">${escapeHtml(item.status)}</span>
+                  </div>
+                  <p class="strategy-desc">${escapeHtml(item.note)}</p>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+        </div>
+      </article>
+    `).join('');
+  }
+
+  async function loadTrackingReports() {
+    const statusEl = $('trackUpdatedText');
+    if (statusEl) statusEl.textContent = '⏳ 正在載入最新追蹤報告...';
+    try {
+      const res = await fetch(`data/tracking-reports.json?t=${Date.now()}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      trackingData = await res.json();
+      if (statusEl) {
+        statusEl.textContent = `✅ 最後更新時間：${trackingData.updatedAt || '--'}（共 ${(trackingData.reports || []).length} 份追蹤報告）`;
+      }
+      renderTrackingAlerts();
+      renderTrackingReports();
+    } catch (err) {
+      console.warn('載入追蹤報告失敗:', err);
+      if (statusEl) statusEl.textContent = '⚠️ 暫時無法載入追蹤報告，請稍後重試。';
+    }
+  }
+
   // ===== Init =====
   loadState();
   bindEvents();
   recomputeAndRender();
   refreshLiveQuotes({ silent: true });
+  loadTrackingReports();
 })();

@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=20261216-5" />
+  <link rel="stylesheet" href="css/style.css?v=20261216-6" />
 </head>
 <body>
   <header class="app-header">
@@ -78,7 +78,7 @@
     <div class="tabs-bar">
       <nav class="tabs" role="tablist">
         <button class="tab-btn active" data-tab="holdings" role="tab" aria-selected="true">持股總覽</button>
-        <a class="tab-btn" href="tracking.html">追蹤報告</a>
+        <button class="tab-btn" data-tab="tracking" role="tab" aria-selected="false">追蹤報告</button>
         <button class="tab-btn" data-tab="strategy" role="tab" aria-selected="false">存股策略</button>
       </nav>
     </div>
@@ -148,7 +148,31 @@
       </div>
     </section>
 
-    <!-- Tab 2: 長期配息存股策略 -->
+    <!-- Tab 2: 追蹤報告 -->
+    <section id="tab-tracking" class="tab-panel">
+      <div class="info-banner">
+        <span id="trackUpdatedText">⏳ 正在載入最新追蹤報告...</span>
+        <button class="btn btn-sm" id="btnReloadReports">🔄 重新載入</button>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">🔔 近期關鍵提醒</h2>
+        </div>
+        <div id="alertsList" class="strategy-list"></div>
+      </div>
+
+      <div class="track-filter-bar" role="group" aria-label="篩選追蹤報告類型">
+        <button class="btn btn-sm track-filter-btn active" data-track-cat="all">全部</button>
+        <button class="btn btn-sm track-filter-btn" data-track-cat="weekly">每週追蹤</button>
+        <button class="btn btn-sm track-filter-btn" data-track-cat="monthly">每月營收</button>
+        <button class="btn btn-sm track-filter-btn" data-track-cat="alert">關鍵提醒</button>
+      </div>
+
+      <div id="reportsContainer"></div>
+    </section>
+
+    <!-- Tab 3: 長期配息存股策略 -->
     <section id="tab-strategy" class="tab-panel">
       <!-- 0. 近期關鍵時程與購入時間建議 -->
       <div class="card">
@@ -550,9 +574,9 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/data.js?v=20261216-5"></script>
-  <script src="js/calc.js?v=20261216-5"></script>
-  <script src="js/quotes.js?v=20261216-5"></script>
-  <script src="js/app.js?v=20261216-5"></script>
+  <script src="js/data.js?v=20261216-6"></script>
+  <script src="js/calc.js?v=20261216-6"></script>
+  <script src="js/quotes.js?v=20261216-6"></script>
+  <script src="js/app.js?v=20261216-6"></script>
 </body>
 </html>
