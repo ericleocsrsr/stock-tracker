@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>淮均的台股記錄本 | Stock Portfolio Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/style.css?v=20261216-7" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">股</div>
+        <div>
+          <h1>淮均的台股記錄本</h1>
+          <div class="brand-sub">持股成本・未實現損益・買賣紀錄・攤平試算</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-primary" id="btnAddTx">＋ 新增交易</button>
+        <div class="more-menu" id="headerMoreMenu">
+          <button class="btn btn-icon" id="btnMoreMenu" title="更多功能" aria-label="更多功能" aria-haspopup="true" aria-expanded="false">⋯</button>
+          <div class="more-menu-dropdown" id="headerMoreDropdown" role="menu">
+            <button class="more-menu-item" id="btnRefreshQuotes" role="menuitem">🔄 更新股價</button>
+            <button class="more-menu-item" id="btnExportCsv" role="menuitem">📄 匯出 CSV</button>
+            <button class="more-menu-item" id="btnOpenSettings" role="menuitem">⚙ 設定 / 備份</button>
+            <button class="more-menu-item" id="btnToggleTheme" role="menuitem">🌙 切換深色模式</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- KPI 摘要卡片 -->
+    <section class="kpi-grid" aria-label="投資組合摘要">
+      <div class="kpi-card">
+        <div class="kpi-label">
+          <span>總投入成本</span>
+          <span id="kpiFeeModeBadge" class="badge badge-buy">純成交成本</span>
+        </div>
+        <div class="kpi-value num" id="kpiTotalCost">$0</div>
+        <div class="kpi-sub" id="kpiHoldingsMeta">持有 0 檔・共 0 筆交易</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-label">
+          <span>預估總市值</span>
+          <span class="text-muted" style="font-size:0.74rem">依輸入市價</span>
+        </div>
+        <div class="kpi-value num" id="kpiMarketValue">$0</div>
+        <div class="kpi-sub" id="kpiPriceHint">請於下方輸入目前股價計算損益</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-label">
+          <span>未實現損益</span>
+          <span id="kpiUnrealizedRoi" class="num" style="font-weight:700">--</span>
+        </div>
+        <div class="kpi-value num" id="kpiUnrealizedPnl">$0</div>
+        <div class="kpi-sub" id="kpiUnrealizedSub">尚未輸入目前股價</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-label">
+          <span>已實現損益 &amp; 股利</span>
+          <span class="text-muted" style="font-size:0.74rem">累計入袋</span>
+        </div>
+        <div class="kpi-value num" id="kpiRealizedTotal">$0</div>
+        <div class="kpi-sub num" id="kpiRealizedBreakdown">已實現 $0・股利 $0</div>
+      </div>
+    </section>
+
+    <!-- 分頁導覽 -->
+    <div class="tabs-bar">
+      <nav class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="holdings" role="tab" aria-selected="true">持股總覽</button>
+        <button class="tab-btn" data-tab="tracking" role="tab" aria-selected="false">追蹤報告</button>
+        <button class="tab-btn" data-tab="strategy" role="tab" aria-selected="false">存股策略</button>
+      </nav>
+    </div>
+
+    <!-- Tab 1: 持股總覽 -->
+    <section id="tab-holdings" class="tab-panel active">
+      <div class="info-banner">
+        <span id="quoteStatusText">⏳ 正在自動取得台股最新報價...</span>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button class="btn btn-sm" id="btnRefreshQuotesBanner">🔄 重新抓取</button>
+          <button class="btn btn-sm" id="btnClearPrices">清除市價</button>
+        </div>
+      </div>
+
+      <div class="card holdings-card">
+        <div class="card-header">
+          <h2 class="card-title">目前持股彙總 <span class="text-muted desktop-only-hint" style="font-size:0.82rem;font-weight:400">（點選展開各批次明細）</span></h2>
+          <div class="filters-bar">
+            <label style="font-size:0.85rem;color:var(--text-secondary);display:flex;align-items:center;gap:6px;cursor:pointer;">
+              <input type="checkbox" id="chkQuickFeeToggle" />
+              計入手續費與證交稅
+            </label>
+          </div>
+        </div>
+        <div class="table-wrap desktop-holdings-table">
+          <table>
+            <thead>
+              <tr>
+                <th>股票</th>
+                <th class="text-right">持有股數</th>
+                <th class="text-right">平均成本</th>
+                <th class="text-right">投入成本</th>
+                <th class="text-right">目前股價</th>
+                <th class="text-right">預估市值</th>
+                <th class="text-right">未實現損益</th>
+                <th class="text-right">損益兩平價</th>
+                <th class="text-right">持股佔比</th>
+                <th class="text-center">快速操作</th>
+              </tr>
+            </thead>
+            <tbody id="holdingsTableBody"></tbody>
+          </table>
+        </div>
+        <div id="holdingsMobileList" class="mobile-holdings-list"></div>
+      </div>
+
+      <!-- 已出清持股（若有） -->
+      <div class="card" id="closedHoldingsCard" style="display:none;">
+        <div class="card-header">
+          <h2 class="card-title">已出清標的（累計已實現損益）</h2>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>股票</th>
+                <th class="text-right">累計買進次數</th>
+                <th class="text-right">累計賣出次數</th>
+                <th class="text-right">已實現損益</th>
+                <th class="text-right">累計股利</th>
+                <th class="text-right">最後交易日</th>
+              </tr>
+            </thead>
+            <tbody id="closedHoldingsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 2: 追蹤報告 -->
+    <section id="tab-tracking" class="tab-panel">
+      <div class="info-banner">
+        <span id="trackUpdatedText">⏳ 正在載入最新追蹤報告...</span>
+        <button class="btn btn-sm" id="btnReloadReports">🔄 重新載入</button>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">🔔 近期關鍵提醒</h2>
+        </div>
+        <div id="alertsList" class="strategy-list"></div>
+      </div>
+
+      <div class="track-filter-bar" role="group" aria-label="篩選追蹤報告類型">
+        <button class="btn btn-sm track-filter-btn active" data-track-cat="all">全部</button>
+        <button class="btn btn-sm track-filter-btn" data-track-cat="weekly">每週追蹤</button>
+        <button class="btn btn-sm track-filter-btn" data-track-cat="monthly">每月營收</button>
+        <button class="btn btn-sm track-filter-btn" data-track-cat="alert">關鍵提醒</button>
+      </div>
+
+      <div id="reportsContainer"></div>
+    </section>
+
+    <!-- Tab 3: 長期配息存股策略 -->
+    <section id="tab-strategy" class="tab-panel">
+      <!-- 0. 近期關鍵時程與購入時間建議 -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">📅 近期關鍵時程與購入時間建議</h2>
+        </div>
+        <div class="strategy-list">
+          <div class="strategy-item">
+            <div class="strategy-item-head">
+              <div class="strategy-stock">
+                <strong>00713 台灣高息低波</strong>
+                <span class="badge badge-etf">預估配 1.25 元</span>
+              </div>
+              <span class="num text-muted" style="font-size:0.84rem;">除息 12/21（一）</span>
+            </div>
+            <p class="strategy-desc">
+              <strong>最後買進日：2026/12/18（五）</strong>・發放日：2027/01/11（一）。<br />
+              👉 <strong>購入建議</strong>：長期剛建倉且想省稅，建議等 <strong>12/21 除息後</strong>用扣息價分批進場；若想參與本次領息，可於 12/18 前買一半、除息後回檔再買一半。
+            </p>
+          </div>
+
+          <div class="strategy-item is-alt">
+            <div class="strategy-item-head">
+              <div class="strategy-stock">
+                <strong>00878 國泰永續高股息</strong>
+                <span class="badge badge-etf">下季 2 月除息</span>
+              </div>
+              <span class="num text-muted" style="font-size:0.84rem;">除息 2027/02/23（二）</span>
+            </div>
+            <p class="strategy-desc">
+              <strong>最後買進日：2027/02/22（一）</strong>・發放日：2027/03/19（五）（配息約 1 月底～2 月初公告；前次 11/17 配 1.25 元）。<br />
+              👉 <strong>購入建議</strong>：目前處於除息空窗期，適合 <strong>12 月下旬～2027/1 月底前</strong>趁年底震盪分 2～3 批或定期定額佈局，避開 2 月中搶息溢價。
+            </p>
+          </div>
+
+          <div class="strategy-item">
+            <div class="strategy-item-head">
+              <div class="strategy-stock">
+                <strong>5904 寶雅 12 月營收</strong>
+                <span class="badge badge-div">關鍵驗證日</span>
+              </div>
+              <span class="num text-muted" style="font-size:0.84rem;">2027/01/08 或 01/11</span>
+            </div>
+            <p class="strategy-desc">
+              2027/01/10 適逢週日，法定申報順延至 <strong>01/11（一）</strong>；依歷年慣例預計 <strong>01/08（五）或 01/11（一）盤後</strong>公布。重點檢視年增率是否重回雙位數，再決定下一批攤平節奏。
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 1. 現有持股 2026 財報體檢 -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">📋 現有持股 2026 財報體檢</h2>
+        </div>
+        <div class="strategy-list">
+          <div class="strategy-item">
+            <div class="strategy-item-head">
+              <div class="strategy-stock">
+                <strong>元大台灣50</strong>
+                <span class="text-muted num">0050</span>
+                <span class="badge badge-etf">核心續抱</span>
+              </div>
+              <span class="strategy-stars" aria-label="4顆星">★★★★☆</span>
+            </div>
+            <p class="strategy-desc">大盤市值核心（佔比 ~43%）。殖利率雖僅 2.5%～4%，但填息強、長期總報酬最穩，持續定期定額或逢回檔加碼。</p>
+          </div>
+
+          <div class="strategy-item is-alt">
+            <div class="strategy-item-head">
+              <div class="strategy-stock">
+                <strong>和泰車</strong>
+                <span class="text-muted num">2207</span>
+                <span class="badge badge-buy">續抱領息</span>
+              </div>
+              <span class="strategy-stars" aria-label="4顆星">★★★★☆</span>
+            </div>
+            <p class="strategy-desc">2026 前三季 EPS <strong>31.86 元</strong>（淨利年增 ~28%、營收創同期新高），明年配息底氣足；因佔比已近 24%，安心領息即可、暫不加碼。</p>
+          </div>
+
+          <div class="strategy-item">
+            <div class="strategy-item-head">
+              <div class="strategy-stock">
+                <strong>寶雅</strong>
+                <span class="text-muted num">5904</span>
+                <span class="badge badge-div">觀察攤平</span>
+              </div>
+              <span class="strategy-stars" aria-label="4顆星">★★★★☆</span>
+            </div>
+            <p class="strategy-desc">2026 前三季 EPS <strong>2.70 元</strong>（面額 1 元、淨利年增 31.4%）、毛利率升至 45.6%。短線急跌屬估值與籌碼修正，詳見下方買進時機。</p>
+          </div>
+
+          <div class="strategy-item is-alt">
+            <div class="strategy-item-head">
+              <div class="strategy-stock">
+                <strong>星宇航空</strong>
+                <span class="text-muted num">2646</span>
+                <span class="badge badge-sell">反彈減碼</span>
+              </div>
+              <span class="strategy-stars" aria-label="2顆星">★★☆☆☆</span>
+            </div>
+            <p class="strategy-desc">2026 前三季 EPS <strong>-0.21 元</strong>（燃油與匯率壓抑、由盈轉虧），明年配息機率低。建議不再攤平，趁旺季或反彈逐步換股。</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. 寶雅 (5904) 急跌精簡解析與買進時機 -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">🔍 寶雅 (5904) 急跌解析與買進時機</h2>
+        </div>
+        <div class="card-body strategy-body">
+          <div class="strategy-pick">
+            <div class="strategy-pick-top">
+              <strong>急跌主因（非結構惡化）</strong>
+              <span class="badge badge-sell">籌碼＋估值修正</span>
+            </div>
+            <p>① 11 月營收年增驟降至 5.04% 引發放緩疑慮；② 外資持股 ~30% 年底結帳集中賣超（近 5 日賣 2,519 張）；③ 1 拆 10 退燒，本益比從 20x 壓回 ~15.8x（2027 預估 ~13.8x），58.9 元對應明年預估殖利率約 <strong>5.35%</strong>。</p>
+          </div>
+
+          <div class="strategy-cards-grid">
+            <div class="strategy-pick">
+              <div class="strategy-pick-top">
+                <strong>第 1 區：58～60 元</strong>
+                <span class="badge badge-buy">止穩小額承接</span>
+              </div>
+              <p>已落入中長線價值區（明年 PE &lt; 14x、殖利率 &gt; 5.2%）。因您已持有 2 張（均價 69.6），建議<strong>等籌碼止穩</strong>再投入預計攤平資金的 20%～30%。</p>
+            </div>
+            <div class="strategy-pick">
+              <div class="strategy-pick-top">
+                <strong>第 2 區：50～53 元</strong>
+                <span class="badge badge-etf">極端殺盤加碼</span>
+              </div>
+              <p>若外資續提款壓至悲觀 13～14x 本益比（殖利率 &gt; 6%），再執行第 2、3 批加碼，可有效壓低平均成本。</p>
+            </div>
+          </div>
+
+          <div class="strategy-tip">
+            <strong>📌 三大進場轉折訊號（切忌急殺硬接刀）：</strong><br />
+            1. <strong>外資賣超收斂</strong>：單日賣超由千張縮至數百張內或轉買。<br />
+            2. <strong>技術止跌</strong>：出現帶量長下影線，或連 3 個交易日不破前低。<br />
+            3. <strong>12 月營收驗證（2027/01/08 或 01/11 盤後）</strong>：年增重回雙位數代表成長無虞；若續疲則不再加碼。
+          </div>
+        </div>
+      </div>
+
+      <!-- 2.5. 00713 / 00878 配息組成與 5% 殖利率目標評估 -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">📊 00713 / 00878 配息組成與 5% 目標評估</h2>
+        </div>
+        <div class="card-body strategy-body">
+          <div class="strategy-cards-grid">
+            <div class="strategy-pick">
+              <div class="strategy-pick-top">
+                <strong>00713（2026 前三季）</strong>
+                <span class="badge badge-etf">平準金 0%</span>
+              </div>
+              <p>3、6、9 月配息組成皆為：<strong>股利 (54C) 20% ＋ 資本利得 80%</strong>。帳上資本平準金維持 25～26 元以上，低波動且抗跌緩衝厚。</p>
+            </div>
+            <div class="strategy-pick">
+              <div class="strategy-pick-top">
+                <strong>00878（2026 全年 3.34 元）</strong>
+                <span class="badge badge-etf">平準金 0%</span>
+              </div>
+              <p>全年加權平均約：<strong>股利 (54C) 18% ＋ 資本利得 82%</strong>（下半年資本利得佔 90%～92%）。免稅價差比重高，但空頭年配息易回歸常態。</p>
+            </div>
+          </div>
+
+          <div class="strategy-tip">
+            <strong>✅ 殖利率目標 5% 結論：可以買進，且目標非常健康！</strong><br />
+            • 正常常態水準（不靠暴力價差）本就落在 <strong>5%～6%</strong>，且資本利得免所得稅與二代健保。<br />
+            • <strong>只買 1 檔</strong>：優先 <strong>00713</strong>（低波動、填息強，最補 0050）。<br />
+            • <strong>兩檔搭配（6：4 或各半）</strong>：除息月錯開（00713：3/6/9/12 月；00878：2/5/8/11 月），<strong>一年 8 個月領息</strong>。
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. 候選長期穩定配息標的（2026 最新數據） -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">🎯 候選穩定配息標的（2026 實績）</h2>
+        </div>
+        <div class="card-body strategy-body">
+          <h3 class="strategy-subhead">① 高股息 ETF（新資金首選，搭配 0050）</h3>
+          <div class="strategy-cards-grid">
+            <div class="strategy-pick">
+              <div class="strategy-pick-top">
+                <strong>00713 台灣高息低波</strong>
+                <span class="badge badge-etf">防禦首選</span>
+              </div>
+              <p>近 12 月殖利率 <strong>6.4%～7.2%</strong>，抗跌低波動、歷年填息表現極佳，最宜搭配 0050。</p>
+            </div>
+            <div class="strategy-pick">
+              <div class="strategy-pick-top">
+                <strong>00878 國泰永續高股息</strong>
+                <span class="badge badge-etf">季配人氣</span>
+              </div>
+              <p>2026 累計配 <strong>3.34 元</strong>（Q4 配 1.25 元）、填息率逾九成，ESG＋金融防禦佳。</p>
+            </div>
+            <div class="strategy-pick">
+              <div class="strategy-pick-top">
+                <strong>0056 元大高股息</strong>
+                <span class="badge badge-etf">老牌高息</span>
+              </div>
+              <p>2026 Q4 配 <strong>1.72 元</strong>創季配新高，配息紀錄最完整，波動略高於 00713。</p>
+            </div>
+          </div>
+
+          <h3 class="strategy-subhead" style="margin-top:6px;">② 防禦型個股（2026 財報亮眼代表）</h3>
+          <div class="strategy-cards-grid">
+            <div class="strategy-pick">
+              <div class="strategy-pick-top">
+                <strong>2886 兆豐金</strong>
+                <span class="badge badge-div">公股獲利王</span>
+              </div>
+              <p>前 11 月 EPS <strong>2.40 元</strong>創同期新高（全年上看 2.6 元），配發率 ~70%，明年估配 1.8～1.85 元。</p>
+            </div>
+            <div class="strategy-pick">
+              <div class="strategy-pick-top">
+                <strong>2412 中華電</strong>
+                <span class="badge badge-buy">極致防禦</span>
+              </div>
+              <p>前三季 EPS <strong>4.25 元</strong>，2026 年配息 <strong>5.2 元</strong>（配發率破 100%），波動極低。</p>
+            </div>
+            <div class="strategy-pick">
+              <div class="strategy-pick-top">
+                <strong>9917 中保科</strong>
+                <span class="badge badge-buy">訂閱現金流</span>
+              </div>
+              <p>前三季 EPS <strong>4.94 元</strong>，2026 年配 <strong>6.2 元</strong>（現金 5.7＋股票 0.5），月費現金流極穩。</p>
+            </div>
+            <div class="strategy-pick">
+              <div class="strategy-pick-top">
+                <strong>1216 統一</strong>
+                <span class="badge badge-buy">民生龍頭</span>
+              </div>
+              <p>上半年 EPS <strong>2.56 元</strong>（淨利年增 36% 創高）、Q3 單季 1.14 元，長年穩配 ~3 元。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. 配置比例與買進節奏 -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">⚖️ 後續配置比例與買進節奏</h2>
+        </div>
+        <div class="card-body strategy-body">
+          <div class="alloc-bar-label">
+            <span><strong>核心 ETF（0050 + 00713/00878）</strong> 60%～70%</span>
+            <span><strong>穩健個股（單檔 ≤ 15%）</strong> 30%～40%</span>
+          </div>
+          <div class="alloc-bar" aria-hidden="true">
+            <div class="alloc-bar-core" style="width:65%;">65% 核心 ETF</div>
+            <div class="alloc-bar-sat" style="width:35%;">35% 穩健個股</div>
+          </div>
+
+          <ol class="strategy-rules">
+            <li><strong>新資金順序</strong>：優先定期定額補進 <strong>00713 / 00878</strong> 平衡 0050；個股若要新增，優先看 <strong>2886 兆豐金</strong> 或 <strong>9917 中保科／2412 中華電</strong>。</li>
+            <li><strong>不追表面超高息</strong>：高股息 ETF 資本利得消耗後殖利率將回歸常態，優先看<strong>填息率＋含息總報酬</strong>。</li>
+            <li><strong>分批＋股息再投入</strong>：高檔震盪期採定期定額或拉開價距分批買進，領到的股息直接記在本網頁追蹤複利成效。</li>
+          </ol>
+
+          <p class="strategy-disclaimer">
+            ※ 以上係彙整 2026 年公開財報與市場資訊之個人研究筆記，非買賣推薦；投資前請依個人風險承受度與最新公告自行評估。
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    資料儲存於本機瀏覽器 LocalStorage，建議定期透過「設定 / 備份」匯出 JSON 備份檔。
+  </footer>
+
+  <!-- Modal: 新增 / 編輯交易 -->
+  <div class="modal-backdrop" id="txModal" role="dialog" aria-modal="true" aria-labelledby="txModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="txModalTitle">新增交易紀錄</h3>
+        <button class="modal-close" data-close-modal="txModal" aria-label="關閉">&times;</button>
+      </div>
+      <form id="txForm">
+        <div class="modal-body">
+          <input type="hidden" id="txId" />
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="txType">交易類別</label>
+              <select id="txType" class="form-control" required>
+                <option value="buy">買進</option>
+                <option value="sell">賣出</option>
+                <option value="dividend">現金股利</option>
+                <option value="stock_dividend">股票股利（配股）</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="txDate">交易日期</label>
+              <input type="date" id="txDate" class="form-control" required />
+            </div>
+            <div class="form-group">
+              <label for="txCode">股票代號</label>
+              <input type="text" id="txCode" class="form-control" list="knownStocksList" placeholder="例如 0050、2330" required />
+              <datalist id="knownStocksList"></datalist>
+            </div>
+            <div class="form-group">
+              <label for="txName">股票名稱</label>
+              <input type="text" id="txName" class="form-control" placeholder="例如 元大台灣50" required />
+            </div>
+            <div class="form-group" id="txSharesGroup">
+              <label for="txShares" id="txSharesLabel">股數（1 張 = 1000 股）</label>
+              <input type="number" id="txShares" class="form-control num" min="1" step="1" required />
+              <span class="form-hint" id="txHeldHint"></span>
+            </div>
+            <div class="form-group" id="txPriceGroup">
+              <label for="txPrice" id="txPriceLabel">成交單價（元）</label>
+              <input type="number" id="txPrice" class="form-control num" min="0" step="0.01" required />
+            </div>
+            <div class="form-group" id="txFeeGroup">
+              <label for="txFee">手續費（留空或 0 依設定自動計算）</label>
+              <input type="number" id="txFee" class="form-control num" min="0" step="1" placeholder="自動計算" />
+            </div>
+            <div class="form-group" id="txTaxGroup">
+              <label for="txTax">證交稅（賣出自動計算）</label>
+              <input type="number" id="txTax" class="form-control num" min="0" step="1" placeholder="自動計算" />
+            </div>
+            <div class="form-group full">
+              <label for="txNote">備註（選填）</label>
+              <input type="text" id="txNote" class="form-control" placeholder="例如：逢低加碼、定期定額、波段獲利了結" />
+            </div>
+          </div>
+
+          <div class="tx-preview" id="txPreview"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn" data-close-modal="txModal">取消</button>
+          <button type="submit" class="btn btn-primary">儲存紀錄</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: 設定與資料備份 -->
+  <div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="settingsModalTitle">設定與資料備份</h3>
+        <button class="modal-close" data-close-modal="settingsModal" aria-label="關閉">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="toggle-row">
+          <div>
+            <strong>計入手續費與證交稅</strong>
+            <div class="form-hint">開啟後會依下方券商折數與稅率計入買賣成本及預估損益</div>
+          </div>
+          <input type="checkbox" id="setIncludeFees" style="width:18px;height:18px;" />
+        </div>
+
+        <div class="form-grid" style="margin-top:12px;">
+          <div class="form-group">
+            <label for="setFeeDiscount">券商手續費折數（例如 0.28 = 2.8折）</label>
+            <input type="number" id="setFeeDiscount" class="form-control num" step="0.01" min="0.01" max="1" />
+          </div>
+          <div class="form-group">
+            <label for="setMinFee">整張最低手續費（元）</label>
+            <input type="number" id="setMinFee" class="form-control num" step="1" min="0" />
+          </div>
+          <div class="form-group">
+            <label for="setOddLotMinFee">零股最低手續費（元）</label>
+            <input type="number" id="setOddLotMinFee" class="form-control num" step="1" min="0" />
+          </div>
+          <div class="form-group">
+            <label for="setColorScheme">漲跌顏色習慣</label>
+            <select id="setColorScheme" class="form-control">
+              <option value="tw">台股習慣（紅漲綠跌）</option>
+              <option value="us">美股習慣（綠漲紅跌）</option>
+            </select>
+          </div>
+        </div>
+
+        <hr style="border:none;border-top:1px solid var(--border);margin:18px 0;" />
+
+        <div>
+          <strong style="display:block;margin-bottom:8px;">資料備份與還原</strong>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <button type="button" class="btn" id="btnExportJson">匯出 JSON 備份</button>
+            <button type="button" class="btn" id="btnImportJson">匯入 JSON 還原</button>
+            <input type="file" id="importJsonInput" accept=".json" style="display:none;" />
+            <button type="button" class="btn btn-danger" id="btnResetData">清空所有資料</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn" data-close-modal="settingsModal">取消</button>
+        <button type="button" class="btn btn-primary" id="btnSaveSettings">儲存設定</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="data.js?v=20261216-7"></script>
+  <script src="../js/calc.js?v=20261216-7"></script>
+  <script src="../js/quotes.js?v=20261216-7"></script>
+  <script src="../js/app.js?v=20261216-7"></script>
+</body>
+</html>

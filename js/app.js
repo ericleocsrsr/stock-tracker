@@ -1302,7 +1302,10 @@
       e.target.value = '';
     });
     $('btnResetData').addEventListener('click', () => {
-      if (confirm('確定要將資料重置為 2026 年初始的 10 筆持股紀錄嗎？您後續新增的紀錄將會被清除。')) {
+      const msg = INITIAL_TRANSACTIONS.length > 0
+        ? '確定要將資料重置為 2026 年初始的 10 筆持股紀錄嗎？您後續新增的紀錄將會被清除。'
+        : '確定要清空所有交易紀錄並重置設定嗎？此動作無法復原（建議先匯出 JSON 備份）。';
+      if (confirm(msg)) {
         state.transactions = INITIAL_TRANSACTIONS.map(t => ({ ...t }));
         state.marketPrices = {};
         state.quoteMeta = {};
@@ -1311,7 +1314,7 @@
         closeModal('settingsModal');
         recomputeAndRender();
         refreshLiveQuotes({ silent: true });
-        showToast('已重置為 2026 初始持股資料');
+        showToast(INITIAL_TRANSACTIONS.length > 0 ? '已重置為 2026 初始持股資料' : '已清空並重置所有資料');
       }
     });
 
@@ -1420,8 +1423,9 @@
   async function loadTrackingReports() {
     const statusEl = $('trackUpdatedText');
     if (statusEl) statusEl.textContent = '⏳ 正在載入最新追蹤報告...';
+    const baseUrl = (typeof TRACKING_DATA_URL !== 'undefined') ? TRACKING_DATA_URL : 'data/tracking-reports.json';
     try {
-      const res = await fetch(`data/tracking-reports.json?t=${Date.now()}`);
+      const res = await fetch(`${baseUrl}?t=${Date.now()}`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       trackingData = await res.json();
       if (statusEl) {
