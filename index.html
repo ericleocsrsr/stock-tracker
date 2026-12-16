@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=20261215-5" />
+  <link rel="stylesheet" href="css/style.css?v=20261216-1" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
 </head>
 <body>
@@ -82,6 +82,7 @@
         <button class="tab-btn" data-tab="ledger" role="tab" aria-selected="false">交易明細</button>
         <button class="tab-btn" data-tab="simulator" role="tab" aria-selected="false">損益 / 攤平試算</button>
         <button class="tab-btn" data-tab="charts" role="tab" aria-selected="false">圖表分析</button>
+        <button class="tab-btn" data-tab="strategy" role="tab" aria-selected="false">存股策略</button>
       </nav>
     </div>
 
@@ -301,6 +302,160 @@
         </div>
       </div>
     </section>
+
+    <!-- Tab 5: 長期配息存股策略 -->
+    <section id="tab-strategy" class="tab-panel">
+      <!-- 1. 現有持股體檢 -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">📋 現有 4 檔持股體檢（長期配息適配度）</h2>
+        </div>
+        <div class="strategy-list">
+          <div class="strategy-item">
+            <div class="strategy-item-head">
+              <div class="strategy-stock">
+                <strong>元大台灣50</strong>
+                <span class="text-muted num">0050</span>
+                <span class="badge badge-etf">核心部位</span>
+              </div>
+              <span class="strategy-stars" aria-label="4顆星">★★★★☆</span>
+            </div>
+            <p class="strategy-desc">台股市值型核心（約佔 43%）。殖利率約 2.5%～4%，但填息能力強、長期含息總報酬最穩健，建議繼續保留當核心部位。</p>
+          </div>
+
+          <div class="strategy-item is-alt">
+            <div class="strategy-item-head">
+              <div class="strategy-stock">
+                <strong>寶雅</strong>
+                <span class="text-muted num">5904</span>
+                <span class="badge badge-buy">內需存股</span>
+              </div>
+              <span class="strategy-stars" aria-label="4顆星">★★★★☆</span>
+            </div>
+            <p class="strategy-desc">高毛利、現金流穩定、歷年配息紀錄佳，適合長期持有；惟單一標的佔比已逾 20%，建議先領息觀察，暫不重壓。</p>
+          </div>
+
+          <div class="strategy-item">
+            <div class="strategy-item-head">
+              <div class="strategy-stock">
+                <strong>和泰車</strong>
+                <span class="text-muted num">2207</span>
+                <span class="badge badge-div">穩健傳產</span>
+              </div>
+              <span class="strategy-stars" aria-label="3顆星">★★★☆☆</span>
+            </div>
+            <p class="strategy-desc">汽車代理龍頭，獲利與配息水準穩健，但受車市景氣與匯率影響；目前佔比近 24% 偏高，建議新資金優先分散至其他標的。</p>
+          </div>
+
+          <div class="strategy-item is-alt">
+            <div class="strategy-item-head">
+              <div class="strategy-stock">
+                <strong>星宇航空</strong>
+                <span class="text-muted num">2646</span>
+                <span class="badge badge-sell">衛星／波段</span>
+              </div>
+              <span class="strategy-stars" aria-label="2顆星">★★☆☆☆</span>
+            </div>
+            <p class="strategy-desc">航空業屬景氣循環且資本支出高，配息穩定度較低；建議定位為衛星／波段部位，待合理反彈再逐步轉往穩健配息標的。</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. 適合長期＋穩定配息的標的類型 -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">🎯 長期穩定配息標的建議</h2>
+        </div>
+        <div class="card-body strategy-body">
+          <h3 class="strategy-subhead">① 高股息 ETF（最推薦搭配 0050，分散單一公司風險）</h3>
+          <div class="strategy-cards-grid">
+            <div class="strategy-pick">
+              <div class="strategy-pick-top">
+                <strong>00878 國泰永續高股息</strong>
+                <span class="badge badge-etf">季配息</span>
+              </div>
+              <p>納入 ESG 與過去獲利穩健條件，金融與防禦股比重適中，波動相對溫和。</p>
+            </div>
+            <div class="strategy-pick">
+              <div class="strategy-pick-top">
+                <strong>00713 元大台灣高息低波</strong>
+                <span class="badge badge-etf">低波動季配</span>
+              </div>
+              <p>選股強調低波動與獲利品質，空頭時期抗跌效果通常較佳。</p>
+            </div>
+            <div class="strategy-pick">
+              <div class="strategy-pick-top">
+                <strong>0056 元大高股息</strong>
+                <span class="badge badge-etf">老牌高息</span>
+              </div>
+              <p>台股歷史最久的高股息 ETF，連續配息紀錄完整、市場流動性高。</p>
+            </div>
+          </div>
+          <div class="strategy-tip">
+            💡 經典雙核心組合：<strong>0050（市值成長）＋ 00878 或 00713（季配現金流）</strong>，同時兼顧資產成長與穩定領息。
+          </div>
+
+          <h3 class="strategy-subhead" style="margin-top:14px;">② 防禦型個股（穩健龍頭代表）</h3>
+          <div class="strategy-cards-grid">
+            <div class="strategy-pick">
+              <div class="strategy-pick-top">
+                <strong>2412 中華電</strong>
+                <span class="badge badge-buy">電信防禦</span>
+              </div>
+              <p>獲利與配息極度穩定、波動低，定位接近類債券防禦資產。</p>
+            </div>
+            <div class="strategy-pick">
+              <div class="strategy-pick-top">
+                <strong>9917 中保科</strong>
+                <span class="badge badge-buy">訂閱現金流</span>
+              </div>
+              <p>保全月費訂閱制現金流極穩，連續數十年穩定配息。</p>
+            </div>
+            <div class="strategy-pick">
+              <div class="strategy-pick-top">
+                <strong>1216 統一</strong>
+                <span class="badge badge-buy">民生龍頭</span>
+              </div>
+              <p>食品與零售雙引擎，抗景氣循環能力強，長期配息穩健。</p>
+            </div>
+            <div class="strategy-pick">
+              <div class="strategy-pick-top">
+                <strong>官股／穩健金控</strong>
+                <span class="badge badge-div">金融存股</span>
+              </div>
+              <p>如 2886 兆豐金、2892 第一金、5880 合庫金、2884 玉山金（若不想研究財報，直接買高股息 ETF 亦已涵蓋）。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. 建議配置比例與執行紀律 -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">⚖️ 建議配置比例與執行紀律</h2>
+        </div>
+        <div class="card-body strategy-body">
+          <div class="alloc-bar-label">
+            <span><strong>核心 ETF（0050 + 季配高股息）</strong> 60%～70%</span>
+            <span><strong>單一個股（單檔 ≤ 15%）</strong> 30%～40%</span>
+          </div>
+          <div class="alloc-bar" aria-hidden="true">
+            <div class="alloc-bar-core" style="width:65%;">65% 核心 ETF</div>
+            <div class="alloc-bar-sat" style="width:35%;">35% 穩健個股</div>
+          </div>
+
+          <ol class="strategy-rules">
+            <li><strong>拉高 ETF 核心比重</strong>：新投入資金優先配置在 0050 與 1 檔季配高股息 ETF，逐步把單一個股比重壓低至 10%～15% 以內，降低單一公司風險。</li>
+            <li><strong>重視「填息」與「含息總報酬」</strong>：不盲目追逐 8%～10% 以上超高殖利率，優先看長期能否穩定填息、淨值是否向上，避免「賺了股息、賠了價差」。</li>
+            <li><strong>股息再投入＋分批買進</strong>：資產累積期將領到的現金股利滾入再投資，放大複利；每次領息可直接用本網頁「<strong>股利</strong>」按鈕記錄，長期追蹤含息報酬。</li>
+          </ol>
+
+          <p class="strategy-disclaimer">
+            ※ 以上為投資組合結構與公開市場標的之特性整理，非個別買賣推薦；實際投資請依個人風險承受度、資金規劃與最新財報／配息公告自行評估。
+          </p>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer class="app-footer">
@@ -432,9 +587,9 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/data.js?v=20261215-5"></script>
-  <script src="js/calc.js?v=20261215-5"></script>
-  <script src="js/quotes.js?v=20261215-5"></script>
-  <script src="js/app.js?v=20261215-5"></script>
+  <script src="js/data.js?v=20261216-1"></script>
+  <script src="js/calc.js?v=20261216-1"></script>
+  <script src="js/quotes.js?v=20261216-1"></script>
+  <script src="js/app.js?v=20261216-1"></script>
 </body>
 </html>
