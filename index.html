@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=20261216-7" />
+  <link rel="stylesheet" href="css/style.css?v=20261216-8" />
 </head>
 <body>
   <header class="app-header">
@@ -24,6 +24,7 @@
         <div class="more-menu" id="headerMoreMenu">
           <button class="btn btn-icon" id="btnMoreMenu" title="更多功能" aria-label="更多功能" aria-haspopup="true" aria-expanded="false">⋯</button>
           <div class="more-menu-dropdown" id="headerMoreDropdown" role="menu">
+            <button class="more-menu-item" id="btnMenuSync" role="menuitem">☁️ 立即雲端同步</button>
             <button class="more-menu-item" id="btnRefreshQuotes" role="menuitem">🔄 更新股價</button>
             <button class="more-menu-item" id="btnExportCsv" role="menuitem">📄 匯出 CSV</button>
             <button class="more-menu-item" id="btnOpenSettings" role="menuitem">⚙ 設定 / 備份</button>
@@ -556,6 +557,29 @@
         <hr style="border:none;border-top:1px solid var(--border);margin:18px 0;" />
 
         <div>
+          <strong style="display:block;margin-bottom:4px;">☁️ GitHub 私人 Gist 跨裝置自動同步</strong>
+          <div class="form-hint" id="syncStatusText" style="margin-bottom:10px;">尚未設定</div>
+          <div class="form-grid">
+            <div class="form-group full">
+              <label for="syncToken">GitHub Token（僅需勾選 gist 權限）</label>
+              <input type="password" id="syncToken" class="form-control" placeholder="貼上 ghp_... Token（只存在本機瀏覽器）" autocomplete="off" />
+            </div>
+            <div class="form-group full">
+              <label for="syncGistId">私人 Gist ID（第一次設定請留空，系統會自動建立）</label>
+              <input type="text" id="syncGistId" class="form-control" placeholder="留空自動建立；第二台裝置請貼上同一組 ID" />
+            </div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">
+            <button type="button" class="btn btn-primary btn-sm" id="btnEnableSync">儲存並啟用同步</button>
+            <button type="button" class="btn btn-sm" id="btnSyncNow">立即同步</button>
+            <button type="button" class="btn btn-sm" id="btnCopySyncCode">📋 複製同步代碼</button>
+            <button type="button" class="btn btn-sm" id="btnPasteSyncCode">📥 貼上同步代碼</button>
+          </div>
+        </div>
+
+        <hr style="border:none;border-top:1px solid var(--border);margin:18px 0;" />
+
+        <div>
           <strong style="display:block;margin-bottom:8px;">資料備份與還原</strong>
           <div style="display:flex;flex-wrap:wrap;gap:8px;">
             <button type="button" class="btn" id="btnExportJson">匯出 JSON 備份</button>
@@ -574,9 +598,10 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/data.js?v=20261216-7"></script>
-  <script src="js/calc.js?v=20261216-7"></script>
-  <script src="js/quotes.js?v=20261216-7"></script>
-  <script src="js/app.js?v=20261216-7"></script>
+  <script src="js/data.js?v=20261216-8"></script>
+  <script src="js/calc.js?v=20261216-8"></script>
+  <script src="js/quotes.js?v=20261216-8"></script>
+  <script src="js/sync.js?v=20261216-8"></script>
+  <script src="js/app.js?v=20261216-8"></script>
 </body>
 </html>

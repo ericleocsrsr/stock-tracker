@@ -4,6 +4,7 @@
  */
 
 const STORAGE_KEY = 'tw_stock_tracker_v1';
+const GIST_FILENAME = 'stock-tracker-eric.json';
 
 const DEFAULT_SETTINGS = {
   feeRate: 0.001425,       // 公定手續費率 0.1425%

@@ -4,6 +4,7 @@
  */
 
 const STORAGE_KEY = 'tw_stock_tracker_huaijun_v1';
+const GIST_FILENAME = 'stock-tracker-huaijun.json';
 const TRACKING_DATA_URL = '../data/tracking-reports.json';
 
 const DEFAULT_SETTINGS = {
