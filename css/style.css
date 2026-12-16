@@ -349,6 +349,9 @@ body {
   margin-bottom: -1px;
   transition: color 0.15s, border-color 0.15s;
   white-space: nowrap;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
 }
 
 .tab-btn:hover {
@@ -971,6 +974,19 @@ tbody tr.holding-row:hover {
 }
 
 /* Mobile Layout Optimization (Phone-first) */
+.track-filter-bar {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.track-filter-btn.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+
 @media (max-width: 768px) {
   .desktop-holdings-table,
   .desktop-only-hint {
@@ -1232,6 +1248,19 @@ tbody tr.holding-row:hover {
   font-size: 0.8rem;
   color: var(--text-muted);
   line-height: 1.45;
+}
+
+.track-filter-bar {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.track-filter-btn.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
 }
 
 @media (max-width: 768px) {

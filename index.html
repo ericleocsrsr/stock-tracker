@@ -7,8 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=20261216-4" />
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
+  <link rel="stylesheet" href="css/style.css?v=20261216-5" />
 </head>
 <body>
   <header class="app-header">
@@ -79,9 +78,7 @@
     <div class="tabs-bar">
       <nav class="tabs" role="tablist">
         <button class="tab-btn active" data-tab="holdings" role="tab" aria-selected="true">持股總覽</button>
-        <button class="tab-btn" data-tab="ledger" role="tab" aria-selected="false">交易明細</button>
-        <button class="tab-btn" data-tab="simulator" role="tab" aria-selected="false">損益 / 攤平試算</button>
-        <button class="tab-btn" data-tab="charts" role="tab" aria-selected="false">圖表分析</button>
+        <a class="tab-btn" href="tracking.html">追蹤報告</a>
         <button class="tab-btn" data-tab="strategy" role="tab" aria-selected="false">存股策略</button>
       </nav>
     </div>
@@ -151,159 +148,7 @@
       </div>
     </section>
 
-    <!-- Tab 2: 交易明細 -->
-    <section id="tab-ledger" class="tab-panel">
-      <div class="card">
-        <div class="card-header">
-          <h2 class="card-title">歷史交易紀錄</h2>
-          <div class="filters-bar">
-            <select id="filterStock" class="form-control" aria-label="篩選股票">
-              <option value="all">全部股票</option>
-            </select>
-            <select id="filterType" class="form-control" aria-label="篩選交易類別">
-              <option value="all">全部類別</option>
-              <option value="buy">買進</option>
-              <option value="sell">賣出</option>
-              <option value="dividend">現金股利</option>
-              <option value="stock_dividend">股票股利</option>
-            </select>
-            <input type="text" id="filterSearch" class="form-control" placeholder="搜尋代號、名稱或備註..." />
-          </div>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>日期</th>
-                <th>類別</th>
-                <th>股票</th>
-                <th class="text-right">股數</th>
-                <th class="text-right">成交價 / 金額</th>
-                <th class="text-right">手續費</th>
-                <th class="text-right">證交稅</th>
-                <th class="text-right">淨額</th>
-                <th class="text-right">已實現損益</th>
-                <th>備註</th>
-                <th class="text-center">操作</th>
-              </tr>
-            </thead>
-            <tbody id="ledgerTableBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- Tab 3: 損益 / 攤平試算 -->
-    <section id="tab-simulator" class="tab-panel">
-      <div class="sim-grid">
-        <!-- 賣出試算 -->
-        <div class="card">
-          <div class="card-header">
-            <h2 class="card-title">📈 賣出損益試算</h2>
-          </div>
-          <div class="card-body">
-            <div class="form-grid">
-              <div class="form-group full">
-                <label for="simSellStock">從目前持股帶入</label>
-                <select id="simSellStock" class="form-control"></select>
-              </div>
-              <div class="form-group">
-                <label for="simSellAvgCost">平均成本（元）</label>
-                <input type="number" id="simSellAvgCost" class="form-control num" step="0.01" min="0" />
-              </div>
-              <div class="form-group">
-                <label for="simSellShares">預計賣出股數</label>
-                <input type="number" id="simSellShares" class="form-control num" step="1" min="1" />
-              </div>
-              <div class="form-group">
-                <label for="simSellPrice">預計賣出股價（元）</label>
-                <input type="number" id="simSellPrice" class="form-control num" step="0.05" min="0" />
-              </div>
-              <div class="form-group">
-                <label for="simSellIsEtf">標的類型（證交稅率）</label>
-                <select id="simSellIsEtf" class="form-control">
-                  <option value="false">一般股票 (0.3%)</option>
-                  <option value="true">ETF (0.1%)</option>
-                </select>
-              </div>
-            </div>
-            <div class="sim-result" id="simSellResult"></div>
-          </div>
-        </div>
-
-        <!-- 加碼攤平試算 -->
-        <div class="card">
-          <div class="card-header">
-            <h2 class="card-title">⚖️ 加碼攤平試算</h2>
-          </div>
-          <div class="card-body">
-            <div class="form-grid">
-              <div class="form-group full">
-                <label for="simAvgStock">從目前持股帶入</label>
-                <select id="simAvgStock" class="form-control"></select>
-              </div>
-              <div class="form-group">
-                <label for="simAvgCurShares">目前持有股數</label>
-                <input type="number" id="simAvgCurShares" class="form-control num" step="1" min="0" />
-              </div>
-              <div class="form-group">
-                <label for="simAvgCurCost">目前平均成本（元）</label>
-                <input type="number" id="simAvgCurCost" class="form-control num" step="0.01" min="0" />
-              </div>
-              <div class="form-group">
-                <label for="simAvgAddShares">預計加碼股數</label>
-                <input type="number" id="simAvgAddShares" class="form-control num" step="1" min="1" value="1000" />
-              </div>
-              <div class="form-group">
-                <label for="simAvgAddPrice">預計加碼股價（元）</label>
-                <input type="number" id="simAvgAddPrice" class="form-control num" step="0.05" min="0" />
-              </div>
-            </div>
-            <div class="sim-result" id="simAvgResult"></div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Tab 4: 圖表分析 -->
-    <section id="tab-charts" class="tab-panel">
-      <div class="charts-grid">
-        <div class="card">
-          <div class="card-header">
-            <h2 class="card-title">持股配置比例（依市值 / 成本）</h2>
-          </div>
-          <div class="card-body">
-            <div class="chart-box">
-              <canvas id="chartAllocation"></canvas>
-            </div>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <h2 class="card-title">每月買賣資金流向</h2>
-          </div>
-          <div class="card-body">
-            <div class="chart-box">
-              <canvas id="chartMonthly"></canvas>
-            </div>
-          </div>
-        </div>
-
-        <div class="card" style="grid-column: 1 / -1;">
-          <div class="card-header">
-            <h2 class="card-title">各股投入成本 vs 預估市值</h2>
-          </div>
-          <div class="card-body">
-            <div class="chart-box">
-              <canvas id="chartCostVsValue"></canvas>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Tab 5: 長期配息存股策略 -->
+    <!-- Tab 2: 長期配息存股策略 -->
     <section id="tab-strategy" class="tab-panel">
       <!-- 0. 近期關鍵時程與購入時間建議 -->
       <div class="card">
@@ -705,9 +550,9 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/data.js?v=20261216-4"></script>
-  <script src="js/calc.js?v=20261216-4"></script>
-  <script src="js/quotes.js?v=20261216-4"></script>
-  <script src="js/app.js?v=20261216-4"></script>
+  <script src="js/data.js?v=20261216-5"></script>
+  <script src="js/calc.js?v=20261216-5"></script>
+  <script src="js/quotes.js?v=20261216-5"></script>
+  <script src="js/app.js?v=20261216-5"></script>
 </body>
 </html>

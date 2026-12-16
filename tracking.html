@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>定期追蹤報告 | 個人台股交易紀錄本</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css?v=20261216-5" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">股</div>
+        <div>
+          <h1>個人台股交易紀錄本</h1>
+          <div class="brand-sub">定期追蹤報告・營收檢核・除息提醒</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <a href="index.html" class="btn btn-primary" style="text-decoration:none;">← 回持股總覽</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 分頁導覽 -->
+    <div class="tabs-bar">
+      <nav class="tabs" role="tablist">
+        <a class="tab-btn" href="index.html">持股總覽</a>
+        <a class="tab-btn active" href="tracking.html" aria-current="page">追蹤報告</a>
+        <a class="tab-btn" href="index.html#strategy">存股策略</a>
+      </nav>
+    </div>
+
+    <div class="info-banner">
+      <span id="trackUpdatedText">⏳ 正在載入最新追蹤報告...</span>
+      <button class="btn btn-sm" id="btnReloadReports">🔄 重新載入</button>
+    </div>
+
+    <!-- 近期重要提醒 -->
+    <section class="card" id="alertsCard">
+      <div class="card-header">
+        <h2 class="card-title">🔔 近期關鍵提醒</h2>
+      </div>
+      <div id="alertsList" class="strategy-list"></div>
+    </section>
+
+    <!-- 分類篩選 -->
+    <div class="track-filter-bar" role="group" aria-label="篩選追蹤報告類型">
+      <button class="btn btn-sm track-filter-btn active" data-cat="all">全部</button>
+      <button class="btn btn-sm track-filter-btn" data-cat="weekly">每週追蹤</button>
+      <button class="btn btn-sm track-filter-btn" data-cat="monthly">每月營收</button>
+      <button class="btn btn-sm track-filter-btn" data-cat="alert">關鍵提醒</button>
+    </div>
+
+    <!-- 追蹤報告列表 -->
+    <div id="reportsContainer"></div>
+  </main>
+
+  <footer class="app-footer">
+    定期追蹤報告由自動化排程更新並推送至 GitHub Pages（資料僅供研究紀錄，非買賣推薦）。
+  </footer>
+
+  <script>
+    (() => {
+      // 套用與主頁一致的深色/淺色主題
+      try {
+        const saved = JSON.parse(localStorage.getItem('tw_stock_tracker_v1') || '{}');
+        if (saved.settings?.theme) document.documentElement.setAttribute('data-theme', saved.settings.theme);
+        if (saved.settings?.colorScheme) document.documentElement.setAttribute('data-color-scheme', saved.settings.colorScheme);
+      } catch (_) {}
+
+      let reportData = null;
+      let currentCat = 'all';
+
+      const $ = (id) => document.getElementById(id);
+      const esc = (s) => String(s ?? '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+      function badgeClass(type) {
+        if (type === 'etf') return 'badge-etf';
+        if (type === 'sell') return 'badge-sell';
+        if (type === 'div') return 'badge-div';
+        return 'badge-buy';
+      }
+
+      function renderAlerts() {
+        const list = reportData?.upcomingAlerts || [];
+        const el = $('alertsList');
+        if (list.length === 0) {
+          el.innerHTML = '<div class="empty-state">目前沒有待辦關鍵提醒</div>';
+          return;
+        }
+        el.innerHTML = list.map((a, idx) => `
+          <div class="strategy-item${idx % 2 === 1 ? ' is-alt' : ''}">
+            <div class="strategy-item-head">
+              <div class="strategy-stock">
+                <strong>${esc(a.tag)}</strong>
+                <span class="badge ${badgeClass(a.badge)}">${esc(a.date)}</span>
+              </div>
+            </div>
+            <p class="strategy-desc">${esc(a.detail)}</p>
+          </div>
+        `).join('');
+      }
+
+      function renderReports() {
+        const all = reportData?.reports || [];
+        const filtered = currentCat === 'all' ? all : all.filter(r => r.category === currentCat);
+        const container = $('reportsContainer');
+
+        if (filtered.length === 0) {
+          container.innerHTML = `
+            <div class="card">
+              <div class="empty-state">此分類尚無追蹤報告，排程觸發後將自動新增於此。</div>
+            </div>`;
+          return;
+        }
+
+        container.innerHTML = filtered.map(r => `
+          <article class="card">
+            <div class="card-header">
+              <h2 class="card-title">
+                <span class="badge ${r.category === 'monthly' ? 'badge-div' : (r.category === 'alert' ? 'badge-sell' : 'badge-etf')}">${esc(r.categoryLabel || r.category)}</span>
+                <span>${esc(r.title)}</span>
+              </h2>
+              <span class="num text-muted" style="font-size:0.84rem;">${esc(r.date)}</span>
+            </div>
+            <div class="card-body strategy-body">
+              <div class="strategy-tip">${esc(r.summary)}</div>
+              ${Array.isArray(r.items) && r.items.length > 0 ? `
+                <div class="strategy-list" style="border:1px solid var(--border);border-radius:var(--radius-sm);overflow:hidden;">
+                  ${r.items.map((item, idx) => `
+                    <div class="strategy-item${idx % 2 === 1 ? ' is-alt' : ''}">
+                      <div class="strategy-item-head">
+                        <div class="strategy-stock">
+                          <strong>${esc(item.name)}</strong>
+                          <span class="text-muted num">${esc(item.code)}</span>
+                        </div>
+                        <span class="badge ${badgeClass(item.badge)}">${esc(item.status)}</span>
+                      </div>
+                      <p class="strategy-desc">${esc(item.note)}</p>
+                    </div>
+                  `).join('')}
+                </div>
+              ` : ''}
+            </div>
+          </article>
+        `).join('');
+      }
+
+      async function loadReports() {
+        $('trackUpdatedText').textContent = '⏳ 正在載入最新追蹤報告...';
+        try {
+          const res = await fetch(`data/tracking-reports.json?t=${Date.now()}`);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          reportData = await res.json();
+          $('trackUpdatedText').textContent = `✅ 最後更新時間：${reportData.updatedAt || '--'}（共 ${(reportData.reports || []).length} 份追蹤報告）`;
+          renderAlerts();
+          renderReports();
+        } catch (err) {
+          console.warn('載入追蹤報告失敗:', err);
+          $('trackUpdatedText').textContent = '⚠️ 暫時無法載入追蹤報告，請稍後重試。';
+        }
+      }
+
+      document.querySelectorAll('.track-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentCat = btn.dataset.cat;
+          document.querySelectorAll('.track-filter-btn').forEach(b => b.classList.toggle('active', b === btn));
+          renderReports();
+        });
+      });
+
+      $('btnReloadReports').addEventListener('click', loadReports);
+      loadReports();
+    })();
+  </script>
+</body>
+</html>

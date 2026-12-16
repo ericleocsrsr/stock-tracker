@@ -137,14 +137,7 @@
     renderKpis();
     renderHoldingsTable();
     renderClosedHoldings();
-    renderFilterOptions();
-    renderLedgerTable();
     renderKnownStocksDatalist();
-    populateSimulatorSelects();
-    updateSimulators();
-    if (state.activeTab === 'charts') {
-      renderCharts();
-    }
   }
 
   function renderKpis() {
@@ -296,7 +289,11 @@
                   ${renderTypeBadge(tx.type)}
                   <span class="num">${tx.type === 'dividend' ? '' : `${fmtInt(tx.shares)}股 × ${fmtPrice(tx.price)}`}</span>
                 </div>
-                <div class="num m-lot-amt">${fmtMoney(tx.netAmount)}</div>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <span class="num m-lot-amt">${fmtMoney(tx.netAmount)}</span>
+                  <button class="btn btn-sm" style="padding:2px 6px;" data-action="edit-tx" data-id="${escapeHtml(tx.id)}">改</button>
+                  <button class="btn btn-sm" style="padding:2px 6px;" data-action="delete-tx" data-id="${escapeHtml(tx.id)}">刪</button>
+                </div>
               </div>
             `).join('')}
         </div>
@@ -372,6 +369,12 @@
               <td class="text-right num">${tx.type === 'dividend' ? fmtMoney(tx.netAmount) : fmtPrice(tx.price)}</td>
               <td class="text-right num">${fmtMoney(tx.netAmount)}</td>
               <td class="text-muted">${escapeHtml(tx.note || '')}</td>
+              <td class="text-center">
+                <div class="row-actions">
+                  <button class="btn btn-sm" data-action="edit-tx" data-id="${escapeHtml(tx.id)}">編輯</button>
+                  <button class="btn btn-sm" data-action="delete-tx" data-id="${escapeHtml(tx.id)}">刪除</button>
+                </div>
+              </td>
             </tr>
           `).join('');
 
@@ -387,6 +390,7 @@
                     <th class="text-right">成交價</th>
                     <th class="text-right">淨額</th>
                     <th>備註</th>
+                    <th class="text-center">操作</th>
                   </tr>
                 </thead>
                 <tbody>${lotRows}</tbody>
@@ -1108,23 +1112,26 @@
 
   // ===== Event Wiring =====
   function bindEvents() {
-    // Tabs
-    document.querySelectorAll('.tab-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const tab = btn.dataset.tab;
-        state.activeTab = tab;
-        document.querySelectorAll('.tab-btn').forEach(b => {
-          b.classList.toggle('active', b.dataset.tab === tab);
-          b.setAttribute('aria-selected', b.dataset.tab === tab ? 'true' : 'false');
-        });
-        document.querySelectorAll('.tab-panel').forEach(p => {
-          p.classList.toggle('active', p.id === `tab-${tab}`);
-        });
-        if (tab === 'charts') {
-          renderCharts();
-        }
+    // Tabs (only button[data-tab], allow <a href="tracking.html"> to navigate normally)
+    const activateTab = (tab) => {
+      if (!tab) return;
+      state.activeTab = tab;
+      document.querySelectorAll('button.tab-btn[data-tab]').forEach(b => {
+        b.classList.toggle('active', b.dataset.tab === tab);
+        b.setAttribute('aria-selected', b.dataset.tab === tab ? 'true' : 'false');
       });
+      document.querySelectorAll('.tab-panel').forEach(p => {
+        p.classList.toggle('active', p.id === `tab-${tab}`);
+      });
+    };
+
+    document.querySelectorAll('button.tab-btn[data-tab]').forEach(btn => {
+      btn.addEventListener('click', () => activateTab(btn.dataset.tab));
     });
+
+    if (window.location.hash === '#strategy') {
+      activateTab('strategy');
+    }
 
     // Header buttons & more menu
     const moreMenu = $('headerMoreMenu');
@@ -1234,7 +1241,7 @@
     const handleHoldingClick = (e) => {
       const btn = e.target.closest('button[data-action]');
       if (!btn) return;
-      const { action, code, name } = btn.dataset;
+      const { action, code, name, id } = btn.dataset;
       if (action === 'toggle-expand') {
         if (state.expandedCodes.has(code)) {
           state.expandedCodes.delete(code);
@@ -1249,26 +1256,7 @@
         openTxModal({ type: 'sell', code, name, shares: h ? h.shares : '' });
       } else if (action === 'quick-div') {
         openTxModal({ type: 'dividend', code, name });
-      }
-    };
-
-    [$('holdingsTableBody'), $('holdingsMobileList')].forEach(el => {
-      if (!el) return;
-      el.addEventListener('input', handleHoldingPriceInput);
-      el.addEventListener('change', handleHoldingPriceChange);
-      el.addEventListener('click', handleHoldingClick);
-    });
-
-    // Ledger filters & actions
-    $('filterStock').addEventListener('change', renderLedgerTable);
-    $('filterType').addEventListener('change', renderLedgerTable);
-    $('filterSearch').addEventListener('input', renderLedgerTable);
-
-    $('ledgerTableBody').addEventListener('click', (e) => {
-      const btn = e.target.closest('button[data-action]');
-      if (!btn) return;
-      const { action, id } = btn.dataset;
-      if (action === 'edit-tx') {
+      } else if (action === 'edit-tx') {
         const tx = state.transactions.find(t => t.id === id);
         if (tx) openTxModal({ tx });
       } else if (action === 'delete-tx') {
@@ -1281,6 +1269,13 @@
           showToast('已刪除交易紀錄');
         }
       }
+    };
+
+    [$('holdingsTableBody'), $('holdingsMobileList')].forEach(el => {
+      if (!el) return;
+      el.addEventListener('input', handleHoldingPriceInput);
+      el.addEventListener('change', handleHoldingPriceChange);
+      el.addEventListener('click', handleHoldingClick);
     });
 
     // Tx Modal inputs
@@ -1297,15 +1292,6 @@
       $(id).addEventListener('input', updateTxPreview);
     });
     $('txForm').addEventListener('submit', handleTxSubmit);
-
-    // Simulators
-    $('simSellStock').addEventListener('change', (e) => applyHoldingToSellSim(e.target.value));
-    $('simAvgStock').addEventListener('change', (e) => applyHoldingToAvgSim(e.target.value));
-    ['simSellAvgCost', 'simSellShares', 'simSellPrice', 'simSellIsEtf',
-      'simAvgCurShares', 'simAvgCurCost', 'simAvgAddShares', 'simAvgAddPrice'].forEach(id => {
-      $(id).addEventListener('input', updateSimulators);
-      $(id).addEventListener('change', updateSimulators);
-    });
 
     // Settings Modal
     $('btnSaveSettings').addEventListener('click', saveSettingsFromModal);
